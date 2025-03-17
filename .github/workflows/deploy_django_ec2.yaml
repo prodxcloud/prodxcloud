@@ -1,0 +1,78 @@
+# name: prodxcloud.io Build and Deploy DJANGO to EC2 UBUNTU  
+
+# on:
+#     push:
+#       branches: 
+#         - main
+#         - master
+#         - qa
+#         - prod
+#         - staging
+#         - dev
+#         - uat
+#         - feature/*
+#     pull_request:
+#       branches:
+#         - main
+#         - master
+#         - qa
+#         - prod
+#         - staging
+#         - dev
+#         - uat
+#         - feature/* 
+# env:
+#   ENVIRONMENT: ${{ github.ref_name }}
+#   REMOTE_HOST: ${{ secrets.REMOTE_HOST_INSTANCE_2 }}
+#   REMOTE_USER: ${{ secrets.REMOTE_USER_INSTANCE_2 }}
+#   PRIVATE_KEY: ${{ secrets.PRIVATE_KEY_INSTANCE_2 }} 
+#   AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID_INSTANCE_1 }}
+#   AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY_INSTANCE_1 }}
+#   AWS_DEFAULT_REGION: ${{ secrets.AWS_DEFAULT_REGION_INSTANCE_1  }}
+#   DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+#   DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+
+
+# jobs:
+#   deploy:
+#     runs-on: ubuntu-latest
+
+#     steps:
+#     - name: Checkout code
+#       uses: actions/checkout@v3
+
+#     - name: Set up Python
+#       uses: actions/setup-python@v4
+#       with:
+#         python-version: '3.12'  # Specify the version of Python you need
+
+#     - name: Install dependencies
+#       run: |
+#         python -m pip install --upgrade pip
+#         pip install -r requirements.txt
+
+#     - name: Copy files via SCP
+#       env:
+#         HOST: ${{ env.REMOTE_HOST }}
+#         USER: ${{ env.REMOTE_USER }}
+#         KEY: ${{ env.PRIVATE_KEY }}
+#       run: |
+#         scp -i $KEY -r * $USER@$HOST:/home/ubuntu/app/
+
+#     - name: SSH into EC2 and deploy
+#       env:
+#         HOST: ${{ env.REMOTE_HOST }}
+#         USER: ${{ env.REMOTE_USER }}
+#         KEY: ${{ env.PRIVATE_KEY }}
+#       run: |
+#         ssh -i $KEY $USER@$HOST << 'EOF'
+#         cd /home/ubuntu/app/
+#         python3 -m venv venv
+#         source venv/bin/activate
+#         pip install -r requirements.txt
+#         python manage.py migrate
+#         python manage.py collectstatic --noinput
+#         sudo systemctl restart gunicorn  # or your WSGI server
+#         sudo systemctl restart nginx
+#         EOF
+       

@@ -1,0 +1,5339 @@
+openapi: 3.0.3
+info:
+  title: ''
+  version: 0.0.0
+paths:
+  /api/accounts/:
+    get:
+      operationId: accounts_list
+      description: |-
+        Viewset for retrieving users excluding the current user.
+        Allows filtering by username and limits results to the first 10 users.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/UserSerializerLimited'
+          description: ''
+  /api/accounts/{id}/feed_data/:
+    get:
+      operationId: accounts_feed_data_retrieve
+      description: |-
+        Viewset for retrieving user feed data.
+        Allows pagination, ordering, and filtering based on user interactions with feed items.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user.
+        required: true
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserFeedData'
+          description: ''
+  /api/accounts/current_user/:
+    get:
+      operationId: accounts_current_user_retrieve
+      description: |-
+        Viewset for retrieving the current user.
+        Provides methods to retrieve and manage the current user's data.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: accounts_current_user_partial_update
+      description: |-
+        Viewset for retrieving the current user.
+        Provides methods to retrieve and manage the current user's data.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUser'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/accounts/decrypt/:
+    get:
+      operationId: accounts_decrypt_retrieve
+      description: |-
+        API view to handle data decryption, accepts both POST and GET requests.
+        Accepts encrypted data and a password, decrypts the data, and returns the result.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: accounts_decrypt_create
+      description: |-
+        API view to handle data decryption, accepts both POST and GET requests.
+        Accepts encrypted data and a password, decrypts the data, and returns the result.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/accounts/encrypt/:
+    post:
+      operationId: accounts_encrypt_create
+      description: Handle POST requests for data encryption.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/accounts/feed_data/:
+    get:
+      operationId: accounts_feed_data_list
+      description: |-
+        Viewset for retrieving user feed data.
+        Allows pagination, ordering, and filtering based on user interactions with feed items.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserFeedDataList'
+          description: ''
+  /api/accounts/password/reset/:
+    post:
+      operationId: accounts_password_reset_create
+      description: |-
+        Calls Django Auth PasswordResetForm save method.
+
+        Accepts the following POST parameters: email
+        Returns the success/fail message.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPasswordReset'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomPasswordReset'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomPasswordReset'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestAuthDetail'
+          description: ''
+  /api/accounts/password/reset/confirm/:
+    post:
+      operationId: accounts_password_reset_confirm_create
+      description: |-
+        Password reset e-mail link is confirmed, therefore
+        this resets the user's password.
+
+        Accepts the following POST parameters: token, uid,
+            new_password1, new_password2
+        Returns the success/fail message.
+      tags:
+      - accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomPasswordResetConfirm'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomPasswordResetConfirm'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomPasswordResetConfirm'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestAuthDetail'
+          description: ''
+  /api/accounts/revoke-qr-code/:
+    post:
+      operationId: accounts_revoke_qr_code_create
+      description: Allows a user can revoke their QR code to prevent unauthorized
+        access.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/accounts/verify-otp/:
+    post:
+      operationId: accounts_verify_otp_create
+      description: Handle POST requests for OTP login.
+      tags:
+      - accounts
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/analytics/{id}/:
+    get:
+      operationId: analytics_retrieve
+      description: Get video analytics for a specific user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - analytics
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/analytics/list/:
+    get:
+      operationId: analytics_list_retrieve
+      description: |-
+        Get video analytics for all users.
+        Only available to admin users.
+      tags:
+      - analytics
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/analytics/me/:
+    get:
+      operationId: analytics_me_retrieve
+      description: Get video analytics for the authenticated user.
+      tags:
+      - analytics
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/brain_coin/advertisers/:
+    get:
+      operationId: brain_coin_advertisers_list
+      description: Viewset for managing advertisers.
+      tags:
+      - brain_coin
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Advertiser'
+          description: ''
+  /api/brain_coin/connected_advertisers/:
+    get:
+      operationId: brain_coin_connected_advertisers_list
+      description: Viewset for managing connected advertisers.
+      tags:
+      - brain_coin
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConnectedAdvertiser'
+          description: ''
+    post:
+      operationId: brain_coin_connected_advertisers_create
+      description: Create or update connected advertisers.
+      tags:
+      - brain_coin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConnectedAdvertiser'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConnectedAdvertiser'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConnectedAdvertiser'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectedAdvertiser'
+          description: ''
+  /api/cron/celery-healthcheck/:
+    get:
+      operationId: cron_celery_healthcheck_retrieve
+      tags:
+      - cron
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/feed/{id}/:
+    get:
+      operationId: feed_retrieve
+      description: A viewset for handling feed items.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/{id}/dislike/:
+    post:
+      operationId: feed_dislike_create
+      description: Marks a feed item as disliked by the user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/{id}/like/:
+    post:
+      operationId: feed_like_create
+      description: Marks a feed item as liked by the user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/{id}/skip/:
+    post:
+      operationId: feed_skip_create
+      description: Marks a feed item as skipped by the user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/{id}/update/:
+    patch:
+      operationId: feed_update_partial_update
+      description: A viewset for updating feed items.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemUpdate'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUpdate'
+          description: ''
+  /api/feed/{id}/watch/:
+    post:
+      operationId: feed_watch_create
+      description: Marks a feed item as watched by the user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/actions/increase-watched-for/:
+    post:
+      operationId: feed_actions_increase_watched_for_create
+      description: Increases watched time for a feed item.
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemActions'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemActions'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemActions'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemActions'
+          description: ''
+  /api/feed/add/:
+    post:
+      operationId: feed_add_create
+      description: Add a new feed item to the DB.
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemUserRelated'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/dataset/:
+    get:
+      operationId: feed_dataset_list
+      description: A viewset for handling feed item data sets.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedItemDataSetList'
+          description: ''
+  /api/feed/dataset/{id}/:
+    get:
+      operationId: feed_dataset_retrieve
+      description: A viewset for handling feed item data sets.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item.
+        required: true
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemDataSet'
+          description: ''
+  /api/feed/disliked/:
+    get:
+      operationId: feed_disliked_retrieve
+      description: Returns a list of feed items disliked by the user.
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/liked/:
+    get:
+      operationId: feed_liked_retrieve
+      description: Returns a list of feed items liked by the user.
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/random/:
+    get:
+      operationId: feed_random_list
+      description: Returns a list of random feed items (up to 10 elements) from our
+        DB.
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feed/reports/:
+    get:
+      operationId: feed_reports_list
+      description: |-
+        Get a list of feed item reports.
+        Only admins can view reports.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedItemReportList'
+          description: ''
+  /api/feed/reports/{id}/:
+    patch:
+      operationId: feed_reports_partial_update
+      description: |-
+        Update a specific feed item report.
+        Only admins can update reports.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feed item report.
+        required: true
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemReportUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemReportUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemReportUpdate'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemReportUpdate'
+          description: ''
+  /api/feed/reports/create/:
+    post:
+      operationId: feed_reports_create_create
+      description: Create a new feed item report.
+      tags:
+      - feed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemReportCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemReportCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemReportCreate'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemReportCreate'
+          description: ''
+  /api/feed/search/:
+    get:
+      operationId: feed_search_retrieve
+      description: |-
+        Returns a list of feed items fetched from providers based on a query or URL.
+
+        NOTE: This endpoint does not save results to the DB - it only returns them.
+        New items can be saved to the DB by using the "add" endpoint.
+      tags:
+      - feed
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItemUserRelated'
+          description: ''
+  /api/feedback/:
+    get:
+      operationId: feedback_list
+      description: |-
+        List all Feedback objects.
+        Only available to admins.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - feedback
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedbackListList'
+          description: ''
+    post:
+      operationId: feedback_create
+      description: Create a new Feedback object.
+      tags:
+      - feedback
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Feedback'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Feedback'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Feedback'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+          description: ''
+  /api/feedback/{id}/:
+    get:
+      operationId: feedback_retrieve
+      description: |-
+        Retrieve a Feedback object.
+        Only available to admins.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this feedback.
+        required: true
+      tags:
+      - feedback
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedbackList'
+          description: ''
+  /api/neural_networks/:
+    get:
+      operationId: neural_networks_list
+      description: Viewset for managing neural networks.
+      parameters:
+      - in: query
+        name: assigned_to
+        schema:
+          type: array
+          items:
+            type: string
+            format: uuid
+        explode: true
+        style: form
+      - in: query
+        name: id
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: uploaded_by
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - neural_networks
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNeuralNetworkList'
+          description: ''
+    post:
+      operationId: neural_networks_create
+      description: Creates a new neural network.
+      tags:
+      - neural_networks
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NeuralNetwork'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NeuralNetwork'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NeuralNetwork'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NeuralNetwork'
+          description: ''
+  /api/neural_networks/{id}/:
+    get:
+      operationId: neural_networks_retrieve
+      description: Viewset for managing neural networks.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this neural network.
+        required: true
+      tags:
+      - neural_networks
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NeuralNetwork'
+          description: ''
+    delete:
+      operationId: neural_networks_destroy
+      description: |-
+        Deletes a neural network.
+        Only the owner of the neural network can delete it.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this neural network.
+        required: true
+      tags:
+      - neural_networks
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/neural_networks/categories/:
+    get:
+      operationId: neural_networks_categories_list
+      description: Viewset for managing neural network categories.
+      tags:
+      - neural_networks
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NeuralNetworkCategory'
+          description: ''
+  /api/neural_networks/personal/:
+    get:
+      operationId: neural_networks_personal_list
+      description: Viewset for managing personal neural networks.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - neural_networks
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNeuralNetworkList'
+          description: ''
+  /api/neural_networks/select/:
+    post:
+      operationId: neural_networks_select_create
+      description: Handles the POST request for selecting neural networks.
+      tags:
+      - neural_networks
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/newsletter/register/:
+    post:
+      operationId: newsletter_register_create
+      description: Viewset for the NewsletterSignee model.
+      tags:
+      - newsletter
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsletterSignee'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NewsletterSignee'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NewsletterSignee'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsletterSignee'
+          description: ''
+  /api/payments/checkout-sessions/:
+    get:
+      operationId: payments_checkout_sessions_list
+      description: A view used for retrieving checkout sessions.
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CheckoutSession'
+          description: ''
+  /api/payments/checkout-sessions/{id}/redeem-nft/:
+    post:
+      operationId: payments_checkout_sessions_redeem_nft_create
+      description: Redeem an NFT.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutSession'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutSession'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutSession'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSession'
+          description: ''
+  /api/payments/create-checkout-session-url/:
+    post:
+      operationId: payments_create_checkout_session_url_create
+      description: Create a new checkout session.
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/payments/get-nft-products/:
+    get:
+      operationId: payments_get_nft_products_retrieve
+      description: Retrieve products containing "NFT" in their name and attach price
+        data to them.
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/payments/integrate-external-wallet/generate_nonce/:
+    get:
+      operationId: payments_integrate_external_wallet_generate_nonce_retrieve
+      description: |-
+        used UUID4 to Generate a number used once (nonce).
+        In the context of Web3, Ethereum, and authentication, a nonce (short for "number used once")
+        is a unique, random value generated by a server to help validate a
+        user's identity or a transaction.
+        NB: https://docs.python.org/3/library/uuid.html#module-uuid
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrateExternalWallet'
+          description: ''
+  /api/payments/integrate-external-wallet/get_prodxcloud_balance/:
+    get:
+      operationId: payments_integrate_external_wallet_get_prodxcloud_balance_retrieve
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrateExternalWallet'
+          description: ''
+  /api/payments/integrate-external-wallet/link_wallet/:
+    post:
+      operationId: payments_integrate_external_wallet_link_wallet_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IntegrateExternalWallet'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IntegrateExternalWallet'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IntegrateExternalWallet'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IntegrateExternalWallet'
+          description: ''
+  /api/payments/integrate-external-wallet/unlink_wallet/:
+    delete:
+      operationId: payments_integrate_external_wallet_unlink_wallet_destroy
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/payments/nft-token-details/{id}/:
+    get:
+      operationId: payments_nft_token_details_retrieve
+      description: Resolve the token_uri used for minting an NFT in payments/utils.py/process_payment
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/payments/webhook/:
+    post:
+      operationId: payments_webhook_create
+      description: A view used for handling Stripe webhooks.
+      tags:
+      - payments
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/playlists/:
+    get:
+      operationId: playlists_list
+      description: A viewset for managing playlists.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - playlists
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedPlaylistList'
+          description: ''
+    post:
+      operationId: playlists_create
+      description: Creates a new playlist.
+      tags:
+      - playlists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+  /api/playlists/{id}/:
+    get:
+      operationId: playlists_retrieve
+      description: A viewset for managing playlists.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - playlists
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+    patch:
+      operationId: playlists_partial_update
+      description: Updates an existing playlist.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - playlists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPlaylist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPlaylist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPlaylist'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+    delete:
+      operationId: playlists_destroy
+      description: Deletes a playlist.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - playlists
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/playlists/add/:
+    post:
+      operationId: playlists_add_create
+      description: Adds an item to playlists owned by the current user.
+      tags:
+      - playlists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+  /api/playlists/my/:
+    get:
+      operationId: playlists_my_retrieve
+      description: Retrieves playlists owned by the current user.
+      tags:
+      - playlists
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+  /api/playlists/remove/:
+    post:
+      operationId: playlists_remove_create
+      description: Removes an item from playlist owned by the current user.
+      tags:
+      - playlists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+  /api/playlists/share/:
+    post:
+      operationId: playlists_share_create
+      description: Shares playlists with another user.
+      tags:
+      - playlists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Playlist'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+  /api/playlists/shared/:
+    get:
+      operationId: playlists_shared_retrieve
+      description: Retrieves the playlists shared with the current user.
+      tags:
+      - playlists
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Playlist'
+          description: ''
+  /api/quiz/:
+    get:
+      operationId: quiz_list
+      description: ViewSet for managing quizzes.
+      parameters:
+      - in: query
+        name: id
+        schema:
+          type: string
+          format: uuid
+      - in: query
+        name: is_main
+        schema:
+          type: boolean
+      - in: query
+        name: neural_network
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      tags:
+      - quiz
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedQuizList'
+          description: ''
+    post:
+      operationId: quiz_create
+      description: |-
+        Create a new quiz.
+        Only admins can create quizzes.
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Quiz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Quiz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Quiz'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+          description: ''
+  /api/quiz/{id}/:
+    get:
+      operationId: quiz_retrieve
+      description: ViewSet for managing quizzes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+          description: ''
+    patch:
+      operationId: quiz_partial_update
+      description: |-
+        Update an existing quiz.
+        Only admins can update quizzes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQuiz'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedQuiz'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedQuiz'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quiz'
+          description: ''
+    delete:
+      operationId: quiz_destroy
+      description: ViewSet for managing quizzes.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/quiz/{id}/results/:
+    get:
+      operationId: quiz_results_retrieve
+      description: ViewSet for managing quiz results.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizResults'
+          description: ''
+  /api/quiz/{quiz_pk}/answers/:
+    get:
+      operationId: quiz_answers_list
+      description: ViewSet for managing quiz question answers.
+      parameters:
+      - in: path
+        name: quiz_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuizQuestionAnswer'
+          description: ''
+  /api/quiz/{quiz_pk}/questions/:
+    get:
+      operationId: quiz_questions_list
+      description: ViewSet for managing quiz questions.
+      parameters:
+      - in: path
+        name: quiz_pk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuizQuestion'
+          description: ''
+  /api/quiz/answer_options/{id}/upload_image/:
+    patch:
+      operationId: quiz_answer_options_upload_image_partial_update
+      description: ViewSet for managing quiz question answer option images.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizQuestionAnswerOptionImage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizQuestionAnswerOptionImage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizQuestionAnswerOptionImage'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizQuestionAnswerOptionImage'
+          description: ''
+  /api/quiz/answers/:
+    post:
+      operationId: quiz_answers_create
+      description: Submit quiz answers.
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizQuestionAnswer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuizQuestionAnswer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuizQuestionAnswer'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizQuestionAnswer'
+          description: ''
+  /api/quiz/questions/{id}/upload_image/:
+    patch:
+      operationId: quiz_questions_upload_image_partial_update
+      description: ViewSet for managing quiz question images.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizQuestionImage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizQuestionImage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizQuestionImage'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizQuestionImage'
+          description: ''
+  /api/recommender/feedback/:
+    post:
+      operationId: recommender_feedback_create
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/models/{model_name}/rank:
+    post:
+      operationId: recommender_models_rank_create
+      parameters:
+      - in: path
+        name: model_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/models/{model_name}/retrieve:
+    post:
+      operationId: recommender_models_retrieve_create
+      parameters:
+      - in: path
+        name: model_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/models/{model_name}/similar_items:
+    post:
+      operationId: recommender_models_similar_items_create
+      parameters:
+      - in: path
+        name: model_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/models/{model_name}/similar_users:
+    post:
+      operationId: recommender_models_similar_users_create
+      parameters:
+      - in: path
+        name: model_name
+        schema:
+          type: string
+        required: true
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/recommend/{id}/movies/:
+    get:
+      operationId: recommender_recommend_movies_retrieve
+      description: Recommend movies for a user based on their search.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this tmdb movie.
+        required: true
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/recommend/similar_users_and_movies/:
+    get:
+      operationId: recommender_recommend_similar_users_and_movies_retrieve
+      description: Get recommendations based on similar users' preferences.
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/recommender/recommendations/{anime_id}/:
+    get:
+      operationId: recommender_recommendations_retrieve
+      parameters:
+      - in: path
+        name: anime_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - recommender
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/register/:
+    post:
+      operationId: register_create
+      tags:
+      - register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomRegister'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomRegister'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomRegister'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomRegister'
+          description: ''
+  /api/register/alchemy/:
+    post:
+      operationId: register_alchemy_create
+      description: |-
+        Allow users to login using their email address and their Alchemy
+        wallet address.
+      tags:
+      - register
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '201':
+          description: No response body
+  /api/register/alchemy/login/:
+    post:
+      operationId: register_alchemy_login_create
+      description: |-
+        Allow users to login using their email address and their Alchemy
+        wallet address.
+      tags:
+      - register
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/register/blacklist/token/:
+    post:
+      operationId: register_blacklist_token_create
+      description: |-
+        Blacklist a user's token(s) generated by the refresh token after a user's session.
+        Resource: https://django-rest-framework-simplejwt.readthedocs.io/en/latest/blacklist_app.html
+      tags:
+      - register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlacklistJWT'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BlacklistJWT'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BlacklistJWT'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlacklistJWT'
+          description: ''
+  /api/register/check-email/:
+    post:
+      operationId: register_check_email_create
+      tags:
+      - register
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/register/generate-login-otp:
+    post:
+      operationId: register_generate_login_otp_create
+      tags:
+      - register
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/register/google/:
+    post:
+      operationId: register_google_create
+      tags:
+      - register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleSocialAuth'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleSocialAuth'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleSocialAuth'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleSocialAuth'
+          description: ''
+  /api/register/register-phone:
+    post:
+      operationId: register_register_phone_create
+      tags:
+      - register
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/register/resend-email/:
+    post:
+      operationId: register_resend_email_create
+      tags:
+      - register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendEmailVerification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResendEmailVerification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResendEmailVerification'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RestAuthDetail'
+          description: ''
+  /api/register/verify-email/:
+    post:
+      operationId: register_verify_email_create
+      tags:
+      - register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyEmail'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyEmail'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyEmail'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyEmail'
+          description: ''
+  /api/schema/:
+    get:
+      operationId: schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - schema
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/shazam/library/:
+    get:
+      operationId: shazam_library_list
+      description: A viewset for uploading Shazam library files.
+      tags:
+      - shazam
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShazamLibraryUpload'
+          description: ''
+    post:
+      operationId: shazam_library_create
+      description: Creates a new ShazamLibraryFile object and extracts watch & search
+        history from the uploaded file.
+      tags:
+      - shazam
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShazamLibraryUpload'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShazamLibraryUpload'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShazamLibraryUpload'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShazamLibraryUpload'
+          description: ''
+  /api/spotify/auth/callback/:
+    get:
+      operationId: spotify_auth_callback_retrieve
+      description: |-
+        Handles GET requests to process the callback from Spotify authentication.
+        If there is an error, returns the error message as a response with status 400.
+        Redirects the user to the profile page URL if successful.
+      tags:
+      - spotify
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/spotify/auth/login/:
+    get:
+      operationId: spotify_auth_login_retrieve
+      description: Handles GET requests to generate the Spotify login URL for the
+        authenticated user.
+      tags:
+      - spotify
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/tmdb/genres/:
+    get:
+      operationId: tmdb_genres_retrieve
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/tmdb/movies/{movie_id}/:
+    get:
+      operationId: tmdb_movies_retrieve
+      parameters:
+      - in: path
+        name: movie_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/tmdb/movies/delete/:
+    delete:
+      operationId: tmdb_movies_delete_destroy
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/tmdb/movies/edit/:
+    patch:
+      operationId: tmdb_movies_edit_partial_update
+      description: Edit a movie or a list of movies in the database
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/tmdb/movies/search/:
+    get:
+      operationId: tmdb_movies_search_retrieve
+      description: |-
+        Search for movies either in the local database or via an external TMDB API.
+
+        This view handles two types of movie searches:
+        1. Case 1: If the `query` parameter is provided in the request, it searches for movies
+           with titles matching the query (case-insensitive) in the local database. If no matches
+           are found, it queries the TMDB API for results and caches them.
+        2. Case 2: If the `query` parameter is not provided, it processes a list of movie data
+           sent in the request body. It dynamically filters the local database for matches
+           or creates new movies using the Lambda endpoint.
+
+        Steps:
+        - For a direct search by `query`:
+            - Filter movies locally using a case-insensitive substring search.
+            - If no local matches are found, fetch movies from the TMDB API, save them to the
+              local database, and cache them for further processing using Celery.
+        - For a batch search (no `query` parameter):
+            - Extract movie titles from the request data and perform a case-insensitive search
+              in the local database using dynamically constructed `Q` objects.
+            - If no matches are found locally, create new movie records using the Lambda service.
+        - Create `FeedItem` objects for movies retrieved from the TMDB API.
+
+        Parameters:
+            request (HttpRequest): The HTTP request object, which may include:
+                - query (str): The movie title to search for (optional).
+                - page (int): The page number for paginated results (default: 1).
+                - movies (list): A list of movie data sent in the request body (optional).
+                e.g of payload  {"movies": [{"title": "The Matrix", "year": "2000"}]}
+
+        Returns:
+            Response: A JSON response containing the search results. If successful:
+                {
+                    "status": "success",
+                    "message": "TMDB movies retrieved successfully.",
+                    "data": [list of movie objects]
+                }
+            HTTP 200 status is returned.
+
+        Raises:
+            ValidationError: If the provided data for batch search is invalid.
+            API errors: If the TMDB API service fails or returns an error response.
+
+        Notes:
+            - Movie data fetched from the TMDB API is cached for 1 hour to improve performance.
+            - Uses Celery to update the local movie database asynchronously.
+            - Dynamically constructs complex queries for batch searches using the `reduce` and `Q` objects.
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+    post:
+      operationId: tmdb_movies_search_create
+      description: |-
+        Search for movies either in the local database or via an external TMDB API.
+
+        This view handles two types of movie searches:
+        1. Case 1: If the `query` parameter is provided in the request, it searches for movies
+           with titles matching the query (case-insensitive) in the local database. If no matches
+           are found, it queries the TMDB API for results and caches them.
+        2. Case 2: If the `query` parameter is not provided, it processes a list of movie data
+           sent in the request body. It dynamically filters the local database for matches
+           or creates new movies using the Lambda endpoint.
+
+        Steps:
+        - For a direct search by `query`:
+            - Filter movies locally using a case-insensitive substring search.
+            - If no local matches are found, fetch movies from the TMDB API, save them to the
+              local database, and cache them for further processing using Celery.
+        - For a batch search (no `query` parameter):
+            - Extract movie titles from the request data and perform a case-insensitive search
+              in the local database using dynamically constructed `Q` objects.
+            - If no matches are found locally, create new movie records using the Lambda service.
+        - Create `FeedItem` objects for movies retrieved from the TMDB API.
+
+        Parameters:
+            request (HttpRequest): The HTTP request object, which may include:
+                - query (str): The movie title to search for (optional).
+                - page (int): The page number for paginated results (default: 1).
+                - movies (list): A list of movie data sent in the request body (optional).
+                e.g of payload  {"movies": [{"title": "The Matrix", "year": "2000"}]}
+
+        Returns:
+            Response: A JSON response containing the search results. If successful:
+                {
+                    "status": "success",
+                    "message": "TMDB movies retrieved successfully.",
+                    "data": [list of movie objects]
+                }
+            HTTP 200 status is returned.
+
+        Raises:
+            ValidationError: If the provided data for batch search is invalid.
+            API errors: If the TMDB API service fails or returns an error response.
+
+        Notes:
+            - Movie data fetched from the TMDB API is cached for 1 hour to improve performance.
+            - Uses Celery to update the local movie database asynchronously.
+            - Dynamically constructs complex queries for batch searches using the `reduce` and `Q` objects.
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/tmdb/movies/search-post/:
+    post:
+      operationId: tmdb_movies_search_post_create
+      tags:
+      - tmdb
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/token/:
+    post:
+      operationId: token_create
+      description: View for obtaining a custom token pair using a custom serializer.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomTokenObtainPair'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomTokenObtainPair'
+          description: ''
+  /api/token/refresh/:
+    post:
+      operationId: token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - token
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/userdatasets/:
+    get:
+      operationId: userdatasets_list
+      description: A viewset for managing datasets.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Number of results to return per page.
+        schema:
+          type: integer
+      - in: query
+        name: uploaded_by
+        schema:
+          type: string
+          format: uuid
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserDataSetList'
+          description: ''
+    post:
+      operationId: userdatasets_create
+      description: Creates a new userdatasets and assigns it to the uploader.
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserDataSet'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserDataSet'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserDataSet'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDataSet'
+          description: ''
+  /api/userdatasets/{id}/:
+    get:
+      operationId: userdatasets_retrieve
+      description: A viewset for managing datasets.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user data set.
+        required: true
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDataSet'
+          description: ''
+    patch:
+      operationId: userdatasets_partial_update
+      description: A viewset for managing datasets.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user data set.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserDataSet'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserDataSet'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserDataSet'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserDataSet'
+          description: ''
+    delete:
+      operationId: userdatasets_destroy
+      description: Deletes a userdatasets if the user is the uploader.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this user data set.
+        required: true
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/userdatasets/select/:
+    post:
+      operationId: userdatasets_select_create
+      description: Assigns datasets to the user making the request.
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/userdatasets/subscription/:
+    get:
+      operationId: userdatasets_subscription_list
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subscription'
+          description: ''
+    post:
+      operationId: userdatasets_subscription_create
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/userdatasets/subscription-request/all/:
+    get:
+      operationId: userdatasets_subscription_request_all_retrieve
+      description: Fetch all the subscription requests to a user's datasets
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+    post:
+      operationId: userdatasets_subscription_request_all_create
+      description: |-
+        create a subscription request for a user who wants to
+        subscribe to another user's dataset
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+    patch:
+      operationId: userdatasets_subscription_request_all_partial_update
+      description: Allows a user to accept or reject a subscription request to their
+        dataset.
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+  /api/userdatasets/subscription-request/new/:
+    get:
+      operationId: userdatasets_subscription_request_new_retrieve
+      description: Fetch all the subscription requests to a user's datasets
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+    post:
+      operationId: userdatasets_subscription_request_new_create
+      description: |-
+        create a subscription request for a user who wants to
+        subscribe to another user's dataset
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+    patch:
+      operationId: userdatasets_subscription_request_new_partial_update
+      description: Allows a user to accept or reject a subscription request to their
+        dataset.
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+  /api/userdatasets/subscription-requests/{id}/:
+    get:
+      operationId: userdatasets_subscription_requests_retrieve
+      description: Fetch all the subscription requests to a user's datasets
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+    post:
+      operationId: userdatasets_subscription_requests_create
+      description: |-
+        create a subscription request for a user who wants to
+        subscribe to another user's dataset
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SubscriptionRequest'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+    patch:
+      operationId: userdatasets_subscription_requests_partial_update
+      description: Allows a user to accept or reject a subscription request to their
+        dataset.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscriptionRequest'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionRequest'
+          description: ''
+  /api/userdatasets/subscription/{id}/:
+    get:
+      operationId: userdatasets_subscription_retrieve
+      description: Retrieve a single subscription instance for a user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+    put:
+      operationId: userdatasets_subscription_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+    patch:
+      operationId: userdatasets_subscription_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubscription'
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+    delete:
+      operationId: userdatasets_subscription_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/userdatasets/subscription/{id}/add_members/:
+    post:
+      operationId: userdatasets_subscription_add_members_create
+      description: |-
+        Allows a user to add other users as members to their dataset subscription,
+        think of LinkedIn Premium subscription.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/userdatasets/subscription/{id}/cancel_subscription/:
+    post:
+      operationId: userdatasets_subscription_cancel_subscription_create
+      description: Allow users cancel their subscriptions
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/userdatasets/subscription/{id}/renewal/:
+    post:
+      operationId: userdatasets_subscription_renewal_create
+      description: Renew a subscription for a user.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/userdatasets/subscription/{id}/update_price/:
+    post:
+      operationId: userdatasets_subscription_update_price_create
+      description: User can set a price for their dataset
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this subscription.
+        required: true
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/userdatasets/subscription/get_all/:
+    get:
+      operationId: userdatasets_subscription_get_all_retrieve
+      description: |-
+        Retrieve all dataset subscriptions for the authenticated user.
+
+        This method is used instead of `list` because the default `list` method
+        in `ModelViewSet` was returning a 404. It fetches all subscriptions
+        associated with the logged-in user and returns them in a structured response.
+      tags:
+      - userdatasets
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/userdatasets/subscription/subscribe/:
+    post:
+      operationId: userdatasets_subscription_subscribe_create
+      description: |-
+        Create a new subscritpion for the user.
+        Use custom name to prevent issue with returning a 405 method not found when
+        trying to overwrite the default create method.
+      tags:
+      - userdatasets
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Subscription'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subscription'
+          description: ''
+  /api/youtube/auth/callback/:
+    get:
+      operationId: youtube_auth_callback_retrieve
+      description: |-
+        Handles GET requests to process the callback after YouTube authentication.
+        If there is an error, returns the error response.
+        Redirects the user to the profile page URL if successful.
+      tags:
+      - youtube
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/youtube/auth/login/:
+    get:
+      operationId: youtube_auth_login_retrieve
+      description: Handles GET requests to generate the authentication URL for the
+        logged-in user.
+      tags:
+      - youtube
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/youtube/takeout/:
+    get:
+      operationId: youtube_takeout_list
+      description: API viewset for handling Google Takeout data.
+      tags:
+      - youtube
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GoogleTakeoutZip'
+          description: ''
+    post:
+      operationId: youtube_takeout_create
+      description: |-
+        Handles POST requests to create a new GoogleTakeoutZip object.
+        Extracts watch and search history from the uploaded zip file.
+      tags:
+      - youtube
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleTakeoutZip'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleTakeoutZip'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleTakeoutZip'
+        required: true
+      security:
+      - jwtHeaderAuth: []
+      - jwtCookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleTakeoutZip'
+          description: ''
+components:
+  schemas:
+    Advertiser:
+      type: object
+      description: Serializer for the Advertiser model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        brain_coin_amount:
+          type: number
+          format: double
+      required:
+      - brain_coin_amount
+      - id
+      - name
+    AnswerOption:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          maxLength: 512
+        count:
+          type: string
+          readOnly: true
+        open_question_values:
+          type: string
+          readOnly: true
+      required:
+      - count
+      - id
+      - open_question_values
+      - text
+    BlacklistJWT:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+      required:
+      - refresh_token
+    CategoryEnum:
+      enum:
+      - MOVIES
+      - YOUTUBE
+      - MUSIC
+      - NEWS
+      type: string
+      description: |-
+        * `MOVIES` - Movies
+        * `YOUTUBE` - Youtube
+        * `MUSIC` - Music
+        * `NEWS` - News
+    CheckoutSession:
+      type: object
+      description: Serializer for checkout sessions.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nft_product:
+          $ref: '#/components/schemas/NFTProduct'
+        wallet_address:
+          type: string
+          description: The wallet address to which the NFT and BRAIN will be sent
+          maxLength: 256
+        stripe_id:
+          type: string
+          description: The stripe checkout session ID
+          maxLength: 256
+        is_processed:
+          type: boolean
+          description: Flag indicating whether or not the checkout session             has
+            been processed by the cron job
+        is_refunded:
+          type: boolean
+          description: Flag indicating whether or not the checkout session             has
+            been refunded
+        minted_nft_id:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          nullable: true
+          description: The ID of the minted NFT
+        meta:
+          description: Stripe object
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          description: The user who created the checkout session
+      required:
+      - created_at
+      - id
+      - stripe_id
+      - updated_at
+      - user
+      - wallet_address
+    ConnectedAdvertiser:
+      type: object
+      description: Serializer for the ConnectedAdvertiser model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ad_percentage:
+          type: number
+          format: double
+          maximum: 1.0
+          minimum: 0.0
+        advertiser:
+          type: string
+          format: uuid
+        user:
+          type: string
+          format: uuid
+      required:
+      - ad_percentage
+      - advertiser
+      - id
+      - user
+    CustomPasswordReset:
+      type: object
+      description: Serializer for requesting a password reset e-mail.
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    CustomPasswordResetConfirm:
+      type: object
+      description: Serializer for confirming a password reset attempt.
+      properties:
+        new_password1:
+          type: string
+          maxLength: 128
+        new_password2:
+          type: string
+          maxLength: 128
+        uid:
+          type: string
+        token:
+          type: string
+      required:
+      - new_password1
+      - new_password2
+      - token
+      - uid
+    CustomRegister:
+      type: object
+      properties:
+        username:
+          type: string
+          maxLength: 150
+          minLength: 1
+        email:
+          type: string
+          format: email
+        password1:
+          type: string
+        password2:
+          type: string
+      required:
+      - email
+      - password1
+      - password2
+    CustomTokenObtainPair:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - password
+    FeedItem:
+      type: object
+      description: Serializer for the FeedItem model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 1023
+        image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/Type466Enum'
+        youtube_video_id:
+          type: string
+          maxLength: 50
+        spotify_track_id:
+          type: string
+          maxLength: 50
+        bing_news_url:
+          type: string
+          maxLength: 512
+        tmdb_movie_id:
+          type: string
+          nullable: true
+          maxLength: 50
+        hidden:
+          type: boolean
+        streaming_providers:
+          type: string
+          readOnly: true
+        ratings:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - ratings
+      - streaming_providers
+      - title
+      - type
+    FeedItemActions:
+      type: object
+      description: Serializer for the FeedItemActions model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        feed_item:
+          type: string
+          format: uuid
+          nullable: true
+        user:
+          type: string
+          format: uuid
+          nullable: true
+        liked:
+          type: boolean
+        liked_at:
+          type: string
+          format: date-time
+          nullable: true
+        disliked:
+          type: boolean
+        disliked_at:
+          type: string
+          format: date-time
+          nullable: true
+        watched:
+          type: boolean
+        watched_at:
+          type: string
+          format: date-time
+          nullable: true
+        watched_for:
+          type: number
+          format: double
+          nullable: true
+        skipped:
+          type: boolean
+        skipped_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+    FeedItemDataSet:
+      type: object
+      description: Serializer for the FeedItem model with additional fields related
+        to FeedItemActions.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 1023
+        image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/Type466Enum'
+        youtube_video_id:
+          type: string
+          maxLength: 50
+        spotify_track_id:
+          type: string
+          maxLength: 50
+        bing_news_url:
+          type: string
+          maxLength: 512
+        tmdb_movie_id:
+          type: string
+          nullable: true
+          maxLength: 50
+        liked_by_count:
+          type: integer
+        disliked_by_count:
+          type: integer
+        watched_by_count:
+          type: integer
+        skipped_by_count:
+          type: integer
+        liked:
+          type: boolean
+        liked_at:
+          type: string
+          format: date-time
+        disliked:
+          type: boolean
+        disliked_at:
+          type: string
+          format: date-time
+        watched:
+          type: boolean
+        watched_at:
+          type: string
+          format: date-time
+        watched_for:
+          type: number
+          format: double
+        skipped:
+          type: boolean
+        skipped_at:
+          type: string
+          format: date-time
+        hidden:
+          type: boolean
+      required:
+      - disliked
+      - disliked_by_count
+      - id
+      - liked
+      - liked_by_count
+      - skipped
+      - skipped_by_count
+      - title
+      - type
+      - watched
+      - watched_by_count
+    FeedItemReport:
+      type: object
+      description: Serializer for the FeedItemReport model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          $ref: '#/components/schemas/UserSerializerLimited'
+        feed_item:
+          $ref: '#/components/schemas/FeedItem'
+        description:
+          type: string
+          maxLength: 255
+        is_reviewed:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - feed_item
+      - id
+      - updated_at
+      - user
+    FeedItemReportCreate:
+      type: object
+      description: Serializer for creating a new FeedItemReport instance.
+      properties:
+        user:
+          type: string
+          format: uuid
+        feed_item:
+          type: string
+          format: uuid
+        description:
+          type: string
+          maxLength: 255
+      required:
+      - description
+      - feed_item
+    FeedItemReportUpdate:
+      type: object
+      description: |-
+        Serializer for updating an existing FeedItemReport instance.
+        (Currently only used for updating the is_reviewed flag by admins)
+      properties:
+        is_reviewed:
+          type: boolean
+    FeedItemUpdate:
+      type: object
+      description: Serializer for updating FeedItem model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+          maxLength: 1023
+        image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 200
+        type:
+          type: string
+        youtube_video_id:
+          type: string
+          maxLength: 50
+        spotify_track_id:
+          type: string
+          maxLength: 50
+        bing_news_url:
+          type: string
+          maxLength: 512
+        tmdb_movie_id:
+          type: string
+          nullable: true
+          maxLength: 50
+        hidden:
+          type: boolean
+      required:
+      - id
+    FeedItemUserRelated:
+      type: object
+      description: |-
+        Serializer to be used when returning FeedItem data to users.
+        It includes user-related FeedItemActions.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          nullable: true
+          maxLength: 1023
+        image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 200
+        type:
+          $ref: '#/components/schemas/Type466Enum'
+        youtube_video_id:
+          type: string
+          maxLength: 50
+        spotify_track_id:
+          type: string
+          maxLength: 50
+        bing_news_url:
+          type: string
+          maxLength: 512
+        tmdb_movie_id:
+          type: string
+          nullable: true
+          maxLength: 50
+        liked:
+          type: string
+          readOnly: true
+        disliked:
+          type: string
+          readOnly: true
+        watched:
+          type: string
+          readOnly: true
+        skipped:
+          type: string
+          readOnly: true
+        feed_item_actions:
+          $ref: '#/components/schemas/FeedItemActions'
+        playlists:
+          type: string
+          readOnly: true
+        hidden:
+          type: boolean
+        streaming_providers:
+          type: string
+          readOnly: true
+        ratings:
+          type: string
+          readOnly: true
+      required:
+      - disliked
+      - feed_item_actions
+      - id
+      - liked
+      - playlists
+      - ratings
+      - skipped
+      - streaming_providers
+      - title
+      - type
+      - watched
+    Feedback:
+      type: object
+      description: Serializer for the Feedback model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file:
+          type: string
+          format: uri
+          nullable: true
+        type:
+          $ref: '#/components/schemas/TypeDbaEnum'
+        description:
+          type: string
+          maxLength: 512
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+      required:
+      - created_at
+      - description
+      - id
+      - type
+      - updated_at
+    FeedbackList:
+      type: object
+      description: Serializer for the Feedback model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          $ref: '#/components/schemas/UserSerializerLimited'
+        file:
+          type: string
+          format: uri
+          nullable: true
+        type:
+          $ref: '#/components/schemas/TypeDbaEnum'
+        description:
+          type: string
+          maxLength: 512
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - description
+      - id
+      - type
+      - updated_at
+      - user
+    GoogleSocialAuth:
+      type: object
+      properties:
+        auth_token:
+          type: string
+      required:
+      - auth_token
+    GoogleTakeoutZip:
+      type: object
+      description: Serializer for GoogleTakeoutZip model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        uploaded_by:
+          type: string
+          format: uuid
+      required:
+      - created_at
+      - file
+      - id
+      - updated_at
+      - uploaded_by
+    IntegrateExternalWallet:
+      type: object
+      properties:
+        signed_message:
+          type: string
+        eth_address:
+          type: string
+      required:
+      - eth_address
+      - signed_message
+    NFTProduct:
+      type: object
+      description: Serializer for NFTProduct objects.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        images:
+          type: string
+          readOnly: true
+        price:
+          $ref: '#/components/schemas/NFTProductPrice'
+        brain:
+          type: number
+          format: double
+        name:
+          type: string
+          description: The name of the product.
+          maxLength: 256
+        description:
+          type: string
+          description: The description of the product.
+        stripe_id:
+          type: string
+          nullable: true
+          description: Stripe id of the product created on stripe
+          maxLength: 300
+        meta:
+          description: Stripe object
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created
+      - description
+      - id
+      - images
+      - modified
+      - name
+    NFTProductPrice:
+      type: object
+      description: Serializer for product prices.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        unit_amount:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+          description: The amount of the price in the smallest currency unit (e.g.,
+            cents).
+        stripe_id:
+          type: string
+          nullable: true
+          description: Stripe id of the product price created on stripe
+          maxLength: 300
+        currency:
+          type: string
+          description: The currency of the price.
+          maxLength: 3
+        meta:
+          description: Stripe object
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        modified:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created
+      - currency
+      - id
+      - modified
+      - unit_amount
+    NeuralNetwork:
+      type: object
+      description: Serializer for the NeuralNetwork model.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        category:
+          type: string
+          format: uuid
+          writeOnly: true
+        category_name:
+          type: string
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        uploaded_by:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_to:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - category
+      - category_name
+      - file
+      - id
+      - name
+    NeuralNetworkCategory:
+      type: object
+      description: Serializer for the NeuralNetworkCategory model.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+      required:
+      - id
+      - name
+    NewsletterSignee:
+      type: object
+      description: Serializer for the NewsletterSignee model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        phone:
+          type: string
+          nullable: true
+          maxLength: 30
+      required:
+      - id
+    PaginatedFeedItemDataSetList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedItemDataSet'
+    PaginatedFeedItemReportList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedItemReport'
+    PaginatedFeedbackListList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedbackList'
+    PaginatedNeuralNetworkList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NeuralNetwork'
+    PaginatedPlaylistList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Playlist'
+    PaginatedQuizList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Quiz'
+    PaginatedUserDataSetList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserDataSet'
+    PaginatedUserFeedDataList:
+      type: object
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserFeedData'
+    PatchedFeedItemReportUpdate:
+      type: object
+      description: |-
+        Serializer for updating an existing FeedItemReport instance.
+        (Currently only used for updating the is_reviewed flag by admins)
+      properties:
+        is_reviewed:
+          type: boolean
+    PatchedFeedItemUpdate:
+      type: object
+      description: Serializer for updating FeedItem model.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+          maxLength: 1023
+        image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 200
+        type:
+          type: string
+        youtube_video_id:
+          type: string
+          maxLength: 50
+        spotify_track_id:
+          type: string
+          maxLength: 50
+        bing_news_url:
+          type: string
+          maxLength: 512
+        tmdb_movie_id:
+          type: string
+          nullable: true
+          maxLength: 50
+        hidden:
+          type: boolean
+    PatchedPlaylist:
+      type: object
+      description: Serializer for the Playlist model.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        user:
+          type: string
+          format: uuid
+        items:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+        is_default_liked:
+          type: boolean
+        shared_with:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSerializerLimited'
+    PatchedQuiz:
+      type: object
+      description: Serializer class for Quiz model.
+      properties:
+        id:
+          type: string
+          format: uuid
+        is_main:
+          type: boolean
+          default: false
+        been_taken:
+          type: string
+          readOnly: true
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestion'
+        name:
+          type: string
+          maxLength: 256
+        is_hidden:
+          type: boolean
+        neural_network:
+          type: string
+          format: uuid
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+          nullable: true
+    PatchedQuizQuestionAnswerOptionImage:
+      type: object
+      description: Serializer for QuizQuestionAnswerOption model with image fields.
+      properties:
+        id:
+          type: integer
+        image:
+          type: string
+          format: uri
+          nullable: true
+        external_image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 1024
+    PatchedQuizQuestionImage:
+      type: object
+      description: Serializer class for QuizQuestion model with image fields.
+      properties:
+        id:
+          type: integer
+        image:
+          type: string
+          format: uri
+          nullable: true
+        external_image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 1024
+    PatchedSubscription:
+      type: object
+      description: Serializer for the Subscription model.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        amount:
+          type: number
+          format: double
+          description: The amount in prodxcloud paid for the subscription.
+        start_date:
+          type: string
+          format: date-time
+          readOnly: true
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          description: The date when the subscription ends.
+        meta:
+          nullable: true
+          description: Additional metadata for the subscription from blockchain transcation.
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        renewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          description: The user who subscribed and paid for the dataset.
+        dataset:
+          type: string
+          format: uuid
+        members:
+          type: array
+          items:
+            type: string
+            format: uuid
+    PatchedSubscriptionRequest:
+      type: object
+      properties:
+        subscriber:
+          type: string
+          format: uuid
+        dataset:
+          type: string
+          format: uuid
+        is_accepted:
+          type: boolean
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedUser:
+      type: object
+      description: User Model Serializer
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        phone:
+          type: string
+          nullable: true
+          maxLength: 15
+        eth_address:
+          type: string
+          nullable: true
+          description: Contains user's external wallet address to be used for transactions
+            (MetaMask, TrustWallet, etc.)
+          maxLength: 100
+        is_spotify_connected:
+          type: string
+          readOnly: true
+        is_youtube_connected:
+          type: string
+          readOnly: true
+        is_shazam_library_uploaded:
+          type: string
+          readOnly: true
+        assigned_neural_networks:
+          type: array
+          items:
+            type: string
+            format: uuid
+        assigned_datasets:
+          type: array
+          items:
+            type: string
+            format: uuid
+        is_touch_interface_enabled:
+          type: boolean
+        is_superuser:
+          type: boolean
+          readOnly: true
+          title: Superuser status
+          description: Designates that this user has all permissions without explicitly
+            assigning them.
+    PatchedUserDataSet:
+      type: object
+      description: Serializer for the UserDataSet model.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        file:
+          type: string
+          format: uri
+        uploaded_by:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_to:
+          type: array
+          items:
+            type: string
+            format: uuid
+    Playlist:
+      type: object
+      description: Serializer for the Playlist model.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        user:
+          type: string
+          format: uuid
+        items:
+          type: string
+          readOnly: true
+        is_default:
+          type: boolean
+        is_default_liked:
+          type: boolean
+        shared_with:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSerializerLimited'
+      required:
+      - id
+      - items
+      - name
+      - user
+    Question:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+          maxLength: 512
+        answer_options:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnswerOption'
+      required:
+      - answer_options
+      - id
+      - text
+    Quiz:
+      type: object
+      description: Serializer class for Quiz model.
+      properties:
+        id:
+          type: string
+          format: uuid
+        is_main:
+          type: boolean
+          default: false
+        been_taken:
+          type: string
+          readOnly: true
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestion'
+        name:
+          type: string
+          maxLength: 256
+        is_hidden:
+          type: boolean
+        neural_network:
+          type: string
+          format: uuid
+          nullable: true
+        created_by:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - been_taken
+      - name
+      - questions
+    QuizQuestion:
+      type: object
+      description: Serializer class for QuizQuestion model.
+      properties:
+        id:
+          type: integer
+        quiz:
+          type: string
+          format: uuid
+        answer_options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestionAnswerOption'
+        text:
+          type: string
+          maxLength: 512
+        value:
+          type: string
+          maxLength: 512
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        type:
+          $ref: '#/components/schemas/QuizQuestionTypeEnum'
+        image:
+          type: string
+          format: uri
+          nullable: true
+        external_image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 1024
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        required:
+          type: boolean
+      required:
+      - answer_options
+      - text
+      - value
+    QuizQuestionAnswer:
+      type: object
+      description: Serializer class for QuizQuestionAnswer model.
+      properties:
+        id:
+          type: integer
+        attempt_id:
+          type: string
+          format: uuid
+        value:
+          type: string
+          nullable: true
+          maxLength: 1024
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+        question:
+          type: integer
+        answer:
+          type: integer
+      required:
+      - answer
+      - attempt_id
+      - created_at
+      - question
+      - updated_at
+      - user
+    QuizQuestionAnswerOption:
+      type: object
+      description: Serializer for QuizQuestionAnswerOption model.
+      properties:
+        id:
+          type: integer
+        question:
+          type: integer
+        text:
+          type: string
+          maxLength: 512
+        value:
+          type: string
+          maxLength: 512
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        image:
+          type: string
+          format: uri
+          nullable: true
+        external_image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 1024
+      required:
+      - text
+      - value
+    QuizQuestionAnswerOptionImage:
+      type: object
+      description: Serializer for QuizQuestionAnswerOption model with image fields.
+      properties:
+        id:
+          type: integer
+        image:
+          type: string
+          format: uri
+          nullable: true
+        external_image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 1024
+    QuizQuestionImage:
+      type: object
+      description: Serializer class for QuizQuestion model with image fields.
+      properties:
+        id:
+          type: integer
+        image:
+          type: string
+          format: uri
+          nullable: true
+        external_image:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 1024
+    QuizQuestionTypeEnum:
+      enum:
+      - AB
+      - MULTIPLE
+      - RATING
+      - LISTCHOICE
+      - FREEFORM
+      type: string
+      description: |-
+        * `AB` - AB
+        * `MULTIPLE` - MULTIPLE
+        * `RATING` - RATING
+        * `LISTCHOICE` - LISTCHOICE
+        * `FREEFORM` - FREEFORM
+    QuizResults:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        completed_by_count:
+          type: string
+          readOnly: true
+        attempt_count:
+          type: string
+          readOnly: true
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+      required:
+      - attempt_count
+      - completed_by_count
+      - questions
+    ResendEmailVerification:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+      required:
+      - email
+    RestAuthDetail:
+      type: object
+      properties:
+        detail:
+          type: string
+          readOnly: true
+      required:
+      - detail
+    ShazamLibraryUpload:
+      type: object
+      description: Serializer for the ShazamLibraryFile model used for file upload.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        user:
+          type: string
+          format: uuid
+      required:
+      - file
+      - id
+      - user
+    StatusEnum:
+      enum:
+      - pending
+      - active
+      - cancelled
+      - expired
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `active` - Active
+        * `cancelled` - Cancelled
+        * `expired` - Expired
+    Subscription:
+      type: object
+      description: Serializer for the Subscription model.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        amount:
+          type: number
+          format: double
+          description: The amount in prodxcloud paid for the subscription.
+        start_date:
+          type: string
+          format: date-time
+          readOnly: true
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+          description: The date when the subscription ends.
+        meta:
+          nullable: true
+          description: Additional metadata for the subscription from blockchain transcation.
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+        renewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          description: The user who subscribed and paid for the dataset.
+        dataset:
+          type: string
+          format: uuid
+        members:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - created
+      - dataset
+      - id
+      - renewed_at
+      - start_date
+      - user
+    SubscriptionRequest:
+      type: object
+      properties:
+        subscriber:
+          type: string
+          format: uuid
+        dataset:
+          type: string
+          format: uuid
+        is_accepted:
+          type: boolean
+          readOnly: true
+        created:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created
+      - dataset
+      - is_accepted
+      - subscriber
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - access
+      - refresh
+    Type466Enum:
+      enum:
+      - video
+      - track
+      - news
+      - movie
+      type: string
+      description: |-
+        * `video` - Video
+        * `track` - Track
+        * `news` - News
+        * `movie` - Movie
+    TypeDbaEnum:
+      enum:
+      - bug
+      - suggestion
+      - feedback
+      - other
+      type: string
+      description: |-
+        * `bug` - Bug
+        * `suggestion` - Suggestion
+        * `feedback` - Feedback
+        * `other` - Other
+    User:
+      type: object
+      description: User Model Serializer
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        phone:
+          type: string
+          nullable: true
+          maxLength: 15
+        eth_address:
+          type: string
+          nullable: true
+          description: Contains user's external wallet address to be used for transactions
+            (MetaMask, TrustWallet, etc.)
+          maxLength: 100
+        is_spotify_connected:
+          type: string
+          readOnly: true
+        is_youtube_connected:
+          type: string
+          readOnly: true
+        is_shazam_library_uploaded:
+          type: string
+          readOnly: true
+        assigned_neural_networks:
+          type: array
+          items:
+            type: string
+            format: uuid
+        assigned_datasets:
+          type: array
+          items:
+            type: string
+            format: uuid
+        is_touch_interface_enabled:
+          type: boolean
+        is_superuser:
+          type: boolean
+          readOnly: true
+          title: Superuser status
+          description: Designates that this user has all permissions without explicitly
+            assigning them.
+      required:
+      - assigned_datasets
+      - assigned_neural_networks
+      - id
+      - is_shazam_library_uploaded
+      - is_spotify_connected
+      - is_superuser
+      - is_youtube_connected
+      - username
+    UserDataSet:
+      type: object
+      description: Serializer for the UserDataSet model.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        file:
+          type: string
+          format: uri
+        uploaded_by:
+          type: string
+          format: uuid
+          nullable: true
+        assigned_to:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - file
+      - id
+    UserFeedData:
+      type: object
+      description: User Model Serializer with additional fields related to feed items
+        the user interacted with
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          nullable: true
+          maxLength: 254
+        is_spotify_connected:
+          type: string
+          readOnly: true
+        is_youtube_connected:
+          type: string
+          readOnly: true
+        is_shazam_library_uploaded:
+          type: string
+          readOnly: true
+        assigned_neural_networks:
+          type: array
+          items:
+            type: string
+            format: uuid
+        assigned_datasets:
+          type: array
+          items:
+            type: string
+            format: uuid
+        liked:
+          type: boolean
+        disliked:
+          type: boolean
+        watched:
+          type: boolean
+        skipped:
+          type: boolean
+        like_count:
+          type: integer
+        dislike_count:
+          type: integer
+        watch_count:
+          type: integer
+        skip_count:
+          type: integer
+      required:
+      - assigned_datasets
+      - assigned_neural_networks
+      - dislike_count
+      - id
+      - is_shazam_library_uploaded
+      - is_spotify_connected
+      - is_youtube_connected
+      - like_count
+      - skip_count
+      - username
+      - watch_count
+    UserSerializerLimited:
+      type: object
+      description: Restricted User Model Serializer - used to limit the fields returned
+        by the API
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+          readOnly: true
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+      required:
+      - id
+      - username
+    VerifyEmail:
+      type: object
+      properties:
+        key:
+          type: string
+      required:
+      - key
+  securitySchemes:
+    jwtCookieAuth:
+      type: apiKey
+      in: cookie
+      name: jwt-auth
+    jwtHeaderAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

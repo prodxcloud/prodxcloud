@@ -1,0 +1,50 @@
+# ---er
+# - name: Deploy Nginx and HTML files to EC2 instance
+#   hosts: 20.28.8.41
+#   become: yes
+#   gather_facts: True
+
+#   tasks:
+#     - name: Create user ubuntu
+#       user:
+#         name: ubuntu
+#         shell: /bin/bash
+#         create_home: yes
+#         home: /home/ubuntu
+
+#     - name: Allow ubuntu to run whoami with sudo
+#       lineinfile:
+#         dest: /etc/sudoers
+#         line: 'ubuntu ALL=(ALL) NOPASSWD: /usr/bin/whoami'
+#         validate: 'visudo -cf %s'
+    
+#     - name: Install Nginx
+#       ansible.builtin.yum:
+#         name: nginx
+#         state: present
+#       ignore_errors: yes  
+
+#     - name: Start and enable Nginx service
+#       ansible.builtin.systemd:
+#         name: nginx
+#         state: started
+#         enabled: yes
+
+#     - name: Create index.html file
+#       ansible.builtin.copy:
+#         dest: /usr/share/nginx/html/index.html
+#         content: |
+#           <!DOCTYPE html>
+#           <html>
+#           <head>
+#               <title>Welcome to Nginx</title>
+#           </head>
+#           <body>
+#               <h1>Success! The Nginx server is running.</h1>
+#           </body>
+#           </html>
+
+#     - name: Ensure Nginx is running
+#       ansible.builtin.systemd:
+#         name: nginx
+#         state: started
