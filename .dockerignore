@@ -59,9 +59,9 @@ svn/
 svnroot/
 
 .idea
-id_rsa
-id_rsa.pub
-.env
-.env.prod
-.env.dev
-.env.local
+# id_rsa
+# id_rsa.pub
+# .env
+# .env.prod
+# .env.dev
+# .env.local
