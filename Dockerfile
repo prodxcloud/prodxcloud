@@ -7,10 +7,9 @@
 # This software is proprietary and confidential.
 # Unauthorized copying of this file, via any medium is strictly prohibited.
 
-
 # Django Dockerfile to build the Docker image for the production environment
 # Use the official Python image from the Docker Hub
-FROM python:3.12
+FROM python:3.10-slim
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -59,11 +58,8 @@ EXPOSE 8585
 EXPOSE 443
 EXPOSE 80
 EXPOSE 80/tcp
-EXPOSE 8585
+EXPOSE 8585/
 EXPOSE 8000
 
 # Run the application with Gunicorn
 CMD ["gunicorn", "--bind", "0.0.0.0:8585", "--workers", "4", "--threads", "4", "multitenantsaas.wsgi:application"]
-
-# # Run the entry point script
-# ENTRYPOINT ["./entrypoint.sh"]
