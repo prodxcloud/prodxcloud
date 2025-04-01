@@ -21,6 +21,11 @@ from pathlib import Path
 from decouple import config
 from unipath import Path
 from dotenv import load_dotenv
+from config.base import *
+from config.payment import *
+from config.aws import *
+from config.frontend import *
+from config.auth import *
 
 # Load environment variables from .env file
 load_dotenv()
@@ -35,7 +40,7 @@ CORE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TEMPLATE_DIR = os.path.join(CORE_DIR, "apps/templates")  # ROOT dir for templates
 
 # Infrastructure and Terraform Configuration
-INFRASTRUCTURE_ROOT = os.path.join(BASE_DIR, 'prodxcloud-infrastructure')
+INFRASTRUCTURE_ROOT = os.path.join(BASE_DIR, 'generated_iac_codes')
 TERRAFORM_STATE_BUCKET = config('TERRAFORM_STATE_BUCKET', default='prodxcloud-terraform-state')
 TERRAFORM_LOCK_TABLE = config('TERRAFORM_LOCK_TABLE', default='prodxcloud-terraform-locks')
 AWS_REGION = 'us-west-2'  # Set default region to us-west-2
@@ -128,48 +133,6 @@ CORS_ALLOW_HEADERS = [
 ]
 
 #######################
-# APP CONFIGURATION
-#######################
-
-DJANGO_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
-    'django.contrib.sessions',
-    'django.contrib.messages',
-    'django.contrib.staticfiles',
-]
-
-THIRD_PARTY_APPS = [
-    'debug_toolbar',
-    'django_extensions',
-    'django_celery_results',
-    'django_celery_beat',
-    'rest_framework',
-    'rest_framework_simplejwt.token_blacklist',
-    'corsheaders',
-    'django_filters',
-    'drf_yasg',
-    'widget_tweaks',
-    'allauth',
-    'allauth.account',
-    'django_ledger',
-    'data_browser',
-    'template_timings_panel',
-]
-
-LOCAL_APPS = [
-    'apps.snippets',
-    'apps.users',
-    'apps.finances',
-    'apps.payments',
-    'apps.products',
-    'apps.infrastructure',
-]
-
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
-
-#######################
 # MIDDLEWARE CONFIGURATION
 #######################
 
@@ -186,6 +149,61 @@ MIDDLEWARE = [
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'allauth.account.middleware.AccountMiddleware',
 ]
+
+
+ROOT_URLCONF = 'multitenantsaas.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'multitenantsaas.wsgi.application'
+
+# Password validation
+AUTH_PASSWORD_VALIDATORS = [
+    {
+        'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
+    },
+    {
+        'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+    },
+]
+
+# Internationalization
+LANGUAGE_CODE = 'en-us'
+TIME_ZONE = 'UTC'
+USE_I18N = True
+USE_TZ = True
+
+# Static files (CSS, JavaScript, Images)
+STATIC_URL = 'static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
+
+# Media files
+MEDIA_URL = 'media/'
+MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
+
+# Default primary key field type
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField" 
 
 #######################
 # DEBUG CONFIGURATION
@@ -418,45 +436,3 @@ LOGGING = {
         }
     }
 }
-
-#######################
-# THIRD-PARTY APPS CONFIGURATION
-#######################
-
-# Stripe Configuration
-STRIPE_SECRET_KEY = config('STRIPE_SECRET_KEY', default=os.environ.get("STRIPE_SECRET_KEY"))
-STRIPE_PUBLISHABLE_KEY = config('STRIPE_PUBLISHABLE_KEY', default=os.environ.get("STRIPE_PUBLISHABLE_KEY"))
-STRIPE_WEBHOOK_SECRET = config('STRIPE_WEBHOOK_SECRET', default=os.environ.get("STRIPE_WEBHOOK_SECRET"))
-
-# Frontend URLs
-FRONTEND_URL = config('FRONTEND_URL', default='http://localhost:3000')
-STRIPE_SUCCESS_URL = config('STRIPE_SUCCESS_URL', default=FRONTEND_URL + '/checkout/success')
-STRIPE_CANCEL_URL = config('STRIPE_CANCEL_URL', default=FRONTEND_URL + '/checkout/cancel')
-
-# Backend URLs
-BACKEND_DOMAIN = config('BACKEND_DOMAIN', default='http://api.prodxcloud.io/')
-PAYMENT_SUCCESS_URL = config('PAYMENT_SUCCESS_URL', default=BACKEND_DOMAIN + 'api/v1/products/success/')
-PAYMENT_CANCEL_URL = config('PAYMENT_CANCEL_URL', default=BACKEND_DOMAIN + 'api/v1/products/cancel/')
-
-# Coinbase Configuration
-COINBASE_API_KEY = config('COINBASE_API_KEY', default=os.environ.get("COINBASE_API_KEY"))
-COINBASE_API_KEY_NAME = config('COINBASE_API_KEY_NAME', default=os.environ.get("COINBASE_API_KEY_NAME"))
-
-# Bitcoin Configuration
-BTC_API_URL = config('BTC_API_URL', default=os.environ.get("BTC_API_URL"))
-
-# Web3 Configuration
-INFURA_URL = config('INFURA_URL', default=os.environ.get("INFURA_URL"))
-BLP_SALE_CONTRACT_ADDRESS = config('BLP_SALE_CONTRACT_ADDRESS', default=os.environ.get("BLP_SALE_CONTRACT_ADDRESS"))
-CHAIN_ID = config('CHAIN_ID', default=os.environ.get("CHAIN_ID", 1), cast=int)
-
-# Google OAuth2 Configuration
-GOOGLE_OAUTH2_CLIENT_ID = config('GOOGLE_OAUTH2_CLIENT_ID', default='')
-GOOGLE_OAUTH2_CLIENT_SECRET = config('GOOGLE_OAUTH2_CLIENT_SECRET', default='')
-
-# Default primary key field type
-DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
-
-# AWS Settings
-AWS_ACCESS_KEY_ID = os.getenv('AWS_ACCESS_KEY_ID')
-AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')

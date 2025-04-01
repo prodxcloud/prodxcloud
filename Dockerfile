@@ -3,9 +3,6 @@
 # Company: prodxcloud LLC
 # Copyright (c) 2024 prodxcloud LLC. All rights reserved.
 
-# Copyright (c) 2024 ProdxCloud. All rights reserved.
-# This software is proprietary and confidential.
-# Unauthorized copying of this file, via any medium is strictly prohibited.
 
 # Django Dockerfile to build the Docker image for the production environment
 # Use the official Python image from the Docker Hub
@@ -63,3 +60,9 @@ EXPOSE 8000
 
 # Run the application with Gunicorn
 CMD ["gunicorn", "--bind", "0.0.0.0:8585", "--workers", "4", "--threads", "4", "multitenantsaas.wsgi:application"]
+
+
+
+# Copyright (c) 2024 ProdxCloud. All rights reserved.
+# This software is proprietary and confidential.
+# Unauthorized copying of this file, via any medium is strictly prohibited.

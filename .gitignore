@@ -1,3 +1,19 @@
+﻿# Exclude specific folders
+config/
+services/
+generated_iac_codes/
+
+push.ps1
+push.sh
+
+# Exclude all .env files
+.env*
+.env.local
+.env.development
+.env.production
+.env.test
+
+# Keep existing .gitignore contents
 
 *.pyc
 *.pyo
@@ -80,3 +96,13 @@ id_rsa.pub
 ./env.local
 ./env.dev
 ./env.prod
+
+config/
+services/
+generated_iac_codes/
+
+push.ps1
+push.sh
+
+# Exclude all .env files
+.env*

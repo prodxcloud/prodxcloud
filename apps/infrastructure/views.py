@@ -147,16 +147,19 @@ class BaseProvisionView(APIView):
 
     def get_template_dir(self, resource_type):
         """Get the template directory for a specific resource type"""
-        return os.path.join(settings.INFRASTRUCTURE_ROOT, 'terraform', 'templates', resource_type.lower())
+        return os.path.join(settings.INFRASTRUCTURE_ROOT, 'templates', resource_type.lower())
 
     def create_deployment_directory(self, deployment_id):
         """Create a new deployment directory and copy template files"""
-        deployment_dir = os.path.join(settings.INFRASTRUCTURE_ROOT, 'terraform', 'deployments', str(deployment_id))
+        deployment_dir = os.path.join(settings.INFRASTRUCTURE_ROOT, 'workspaces', str(deployment_id))
         os.makedirs(deployment_dir, exist_ok=True)
         return deployment_dir
 
     def copy_template_files(self, template_dir, deployment_dir):
         """Copy template files to deployment directory"""
+        if not os.path.exists(template_dir):
+            raise FileNotFoundError(f"Template directory not found: {template_dir}")
+            
         for item in os.listdir(template_dir):
             s = os.path.join(template_dir, item)
             d = os.path.join(deployment_dir, item)
@@ -168,9 +171,9 @@ class BaseProvisionView(APIView):
     def generate_backend_config(self, deployment_id, workspace):
         """Generate backend configuration for Terraform"""
         return {
-            'bucket': 'prodxcloud-tenant-stb-prod',
-            'key': f'infra/demo/prod/{workspace}/terraform.tfstate',
-            'region': 'us-west-2',
+            'bucket': settings.TERRAFORM_STATE_BUCKET,
+            'key': f'infra/{workspace}/{deployment_id}/terraform.tfstate',
+            'region': settings.AWS_REGION,
             'encrypt': 'false'  # Set encryption to false as string for HCL
         }
 
@@ -181,7 +184,8 @@ class BaseProvisionView(APIView):
 
     def write_backend_config(self, deployment_dir, config):
         """Write backend configuration with proper boolean handling"""
-        with open(os.path.join(deployment_dir, 'backend.hcl'), 'w') as f:
+        backend_file = os.path.join(deployment_dir, 'backend.hcl')
+        with open(backend_file, 'w') as f:
             for key, value in config.items():
                 # Write the value directly without quotes for specific keys
                 if key in ['encrypt']:
@@ -271,7 +275,7 @@ class BaseProvisionView(APIView):
 
     def run_terraform_sync(self, deployment):
         """Run Terraform commands synchronously"""
-        deployment_dir = os.path.join(settings.INFRASTRUCTURE_ROOT, 'terraform', 'deployments', str(deployment.deployment_id))
+        deployment_dir = os.path.join(settings.INFRASTRUCTURE_ROOT, 'workspaces', str(deployment.deployment_id))
         workspace = deployment.resource_type.lower()
         
         try:

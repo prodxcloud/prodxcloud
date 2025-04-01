@@ -64,4 +64,14 @@ svnroot/
 # .env
 # .env.prod
 # .env.dev
-# .env.local
+# .env.local    
+
+config/
+services/
+generated_iac_codes/
+
+push.ps1
+push.sh
+
+# Exclude all .env files
+.env*
