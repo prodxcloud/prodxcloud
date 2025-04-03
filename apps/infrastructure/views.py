@@ -477,7 +477,7 @@ class S3ProvisionView(BaseProvisionView):
         """Generate Terraform code for S3 bucket provisioning"""
         s3_config = {
             'bucket_name': data['bucket_name'],
-            'region': 'us-west-2',
+            'region': 'us-east-1',
             'versioning_enabled': data.get('versioning_enabled', False),
             'tags': data.get('tags', {})
         }
