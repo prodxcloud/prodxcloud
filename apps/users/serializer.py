@@ -4,6 +4,13 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
 User = get_user_model()
 
+class BillingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User.billing.field.related_model
+        fields = ('id', 'payment_method', 'usage', 'current_balance', 'credits', 
+                 'last_four_digits', 'current_plan', 'created_at', 'updated_at')
+        read_only_fields = ('id', 'created_at', 'updated_at')
+
 class UserRegistrationSerializer(serializers.ModelSerializer):
     """
     Serializer for user registration.
@@ -23,8 +30,24 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
         fields = ('id', 'email', 'username', 'phone', 'password', 'first_name', 'last_name')
 
     def create(self, validated_data):
-        # Use your custom manager to create the user
+        # Create the user
         user = User.objects.create_user(**validated_data)
+        
+        # Create a default billing record for the user
+        from .models import Billing
+        billing = Billing.objects.create(
+            current_plan='free',
+            payment_method=None,
+            usage=0.00,
+            current_balance=0.00,
+            credits=0.00,
+            last_four_digits=None
+        )
+        
+        # Link the billing record to the user
+        user.billing = billing
+        user.save()
+        
         return user
 
 class UserSerializer(serializers.ModelSerializer):
@@ -41,11 +64,38 @@ class UserSerializer(serializers.ModelSerializer):
         is_verified (bool): Whether the user's email is verified
         date_joined (datetime): When the user joined
         last_login (datetime): User's last login timestamp
+        [New Fields]:
+        is_restricted (bool): Whether the user is restricted
+        social_google (str): Google social ID
+        social_microsoft (str): Microsoft social ID
+        social_github (str): GitHub social ID
+        kyc_completed (bool): Whether KYC is completed
+        package_plan (dict): User's package plan details
+        custom_notification (str): Custom notification text
+        billing (dict): User's billing information
     """
+    billing = BillingSerializer(read_only=True)
+
     class Meta:
         model = User
-        fields = ('id', 'email', 'username', 'phone', 'first_name', 'last_name', 
-                 'is_verified', 'date_joined', 'last_login')
+        fields = (
+            'id', 'email', 'username', 'phone', 'first_name', 'last_name', 
+            'is_verified', 'date_joined', 'last_login',
+            # Extended fields
+            'extended_editable_field_1', 'extended_editable_field_2', 
+            'extended_editable_field_3', 'extended_editable_field_4', 
+            'extended_editable_field_5',
+            # Boolean fields
+            'extended_boolean_field_1', 'extended_boolean_field_2', 
+            'extended_boolean_field_3',
+            # JSON fields
+            'extended_json_field_1', 'extended_json_field_2', 
+            'extended_json_field_3', 'extended_json_field_4',
+            # New fields
+            'is_restricted', 'social_google', 'social_microsoft', 
+            'social_github', 'kyc_completed', 'package_plan', 
+            'custom_notification', 'billing'
+        )
         read_only_fields = ('id', 'date_joined', 'last_login')
 
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
@@ -55,23 +105,14 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
     Fields:
         access (str): JWT access token
         refresh (str): JWT refresh token
-        user (dict): Serialized user data including:
-            - id
-            - email
-            - username
-            - phone
-            - first_name
-            - last_name
-            - is_verified
-            - date_joined
-            - last_login
+        user (dict): Serialized user data including all user fields
     """
     user = UserSerializer(read_only=True)
 
     @classmethod
     def get_token(cls, user):
         token = super().get_token(user)
-        # Add custom claims as needed (e.g., include the user's email)
+        # Add custom claims as needed
         token['email'] = user.email
         return token
 

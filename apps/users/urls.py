@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
-from .views import UserViewSet, UserRegistrationView, MyTokenObtainPairView, CurrentUserView, UserLoginTemplateView, GoogleAuthView
+from .views import UserViewSet, UserRegistrationView, MyTokenObtainPairView, CurrentUserView, UserLoginTemplateView, GoogleAuthView, BillingListView
 
 # Create a router and register the UserViewSet
 router = DefaultRouter()
@@ -24,6 +24,9 @@ urlpatterns = [
     
     # Google authentication endpoint
     path('google/', GoogleAuthView.as_view(), name='google-auth'),
+    
+    # Billing list endpoint
+    path('billings/', BillingListView.as_view(), name='billing-list'),
     
     # Include all router URLs
     path('', include(router.urls)),

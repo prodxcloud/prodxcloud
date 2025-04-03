@@ -13,6 +13,7 @@
 .idea/workspace.xml
 .DS_Store
 __pycache__/
+bin
 venv/
 ./venv
 winndows-v
@@ -70,6 +71,7 @@ override.tf.json
 .terraformrc
 terraform.rc
 .idea
+db.sqlite3
 
 *.pub
 *.pem
@@ -100,3 +102,5 @@ Makefile
 Makefile.in
 database.ini
 
+Doc.md
+./Doc.md

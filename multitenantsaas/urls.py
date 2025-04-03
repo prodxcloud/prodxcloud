@@ -18,14 +18,12 @@ from rest_framework_simplejwt.views import (
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 # Apps URLs
-from apps.snippets import urls as snippets_urls
 from apps.finances import urls as finances_urls
 from apps.users import urls as users_urls
 from apps.products import urls as products_urls
 from apps.payments import urls as payment_urls
 from apps.infrastructure import urls as infrastructure_urls
 # Import viewsets for router registration
-from apps.snippets.views import SnippetsViewSet, LowCodeAppViewSet, InfrastructureWorkflowViewSet
 from apps.finances.views import AccountViewSet, TransactionViewSet, CategoryViewSet
 from apps.users.views import UserViewSet
 from apps.products.views import ProductViewSet, CartViewSet, OrderViewSet
@@ -52,7 +50,6 @@ schema_view = get_schema_view(
 
 # Setup a router for viewsets
 router = routers.DefaultRouter()
-router.register(r'snippets', SnippetsViewSet, basename="snippet")
 router.register(r'accounts', AccountViewSet, basename="account")
 router.register(r'transactions', TransactionViewSet, basename="transaction")
 router.register(r'categories', CategoryViewSet, basename="category")
@@ -60,8 +57,6 @@ router.register(r'users', UserViewSet, basename="user")
 router.register(r'products', ProductViewSet, basename="product")
 router.register(r'carts', CartViewSet, basename="cart")
 router.register(r'orders', OrderViewSet, basename="order")
-router.register(r'apps', LowCodeAppViewSet)
-router.register(r'workflows', InfrastructureWorkflowViewSet)
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -70,7 +65,6 @@ def api_root(request, format=None):
     API root view that lists all available endpoints
     """
     return Response({
-        'snippets': reverse('snippet-list', request=request, format=format),
         'accounts': reverse('account-list', request=request, format=format),
         'transactions': reverse('transaction-list', request=request, format=format),
         'categories': reverse('category-list', request=request, format=format),
@@ -103,7 +97,6 @@ urlpatterns = [
         path('store/', include(products_urls)),
         path('payments/', include(payment_urls)),
         path('finances/', include(finances_urls)),
-        path('snippets/', include(snippets_urls)),
         path('infrastructure/', include([
             path('provision/vpc', VPCProvisionView.as_view(), name='vpc-provision'),
             path('provision/ec2', EC2ProvisionView.as_view(), name='ec2-provision'),

@@ -75,3 +75,6 @@ push.sh
 
 # Exclude all .env files
 .env*
+
+Doc.md
+./Doc.md

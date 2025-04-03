@@ -64,12 +64,25 @@ class UserRegistrationView(APIView):
         Returns:
             Response: JSON response with user data and tokens
         """
-        serializer = UserRegistrationSerializer(data=request.data)
+        # Create a copy of the request data to avoid modifying the original
+        registration_data = request.data.copy()
+        
+        # Remove any new fields that shouldn't be set during registration
+        for field in ['is_restricted', 'social_google', 'social_microsoft', 
+                     'social_github', 'kyc_completed', 'package_plan', 
+                     'custom_notification']:
+            registration_data.pop(field, None)
+        
+        serializer = UserRegistrationSerializer(data=registration_data)
         if serializer.is_valid():
             user = serializer.save()
             refresh = MyTokenObtainPairSerializer.get_token(user)
+            
+            # Get the complete user data including billing
+            user_data = UserSerializer(user).data
+            
             return Response({
-                'user': UserSerializer(user).data,
+                'user': user_data,
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
             }, status=status.HTTP_201_CREATED)
@@ -105,26 +118,26 @@ class CurrentUserView(APIView):
 
     def get(self, request):
         """
-        Retrieve current user profile.
+        Retrieve the current user's profile.
         
         Args:
             request (Request): The HTTP request
             
         Returns:
-            Response: JSON response with user profile data
+            Response: JSON response with user data
         """
         serializer = UserSerializer(request.user)
         return Response(serializer.data)
 
     def put(self, request):
         """
-        Update current user profile.
+        Update the current user's profile.
         
         Args:
             request (Request): The HTTP request containing updated user data
             
         Returns:
-            Response: JSON response with updated user profile data
+            Response: JSON response with updated user data
         """
         serializer = UserSerializer(request.user, data=request.data, partial=True)
         if serializer.is_valid():
@@ -267,3 +280,47 @@ class GoogleAuthView(APIView):
                 {'error': str(e)}, 
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+class BillingListView(APIView):
+    """
+    API endpoint to list billings with user details.
+    
+    Returns:
+    - For admins: All billing records with user information
+    - For regular users: Only their own billing record
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        """
+        Retrieve billing records with user details.
+        
+        Returns:
+            Response: JSON response containing billing records with user email and username
+        """
+        from .models import Billing
+        
+        if request.user.is_staff:
+            # Admin can see all billings
+            billings = Billing.objects.select_related('user_billing').all()
+        else:
+            # Regular users can only see their own billing
+            billings = Billing.objects.filter(user_billing=request.user)
+        
+        data = []
+        for billing in billings:
+            user = billing.user_billing.first()  # Get the first user associated with this billing
+            if user:
+                data.append({
+                    'billing_id': str(billing.id),
+                    'user_email': user.email,
+                    'user_username': user.username,
+                    'current_plan': billing.current_plan,
+                    'current_balance': str(billing.current_balance),
+                    'credits': str(billing.credits),
+                    'last_four_digits': billing.last_four_digits,
+                    'created_at': billing.created_at,
+                    'updated_at': billing.updated_at
+                })
+        
+        return Response(data)

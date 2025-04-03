@@ -3,6 +3,39 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
 
+class Billing(models.Model):
+    """
+    Billing information for users
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    payment_method = models.CharField(max_length=50, null=True, blank=True)
+    usage = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    current_balance = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    credits = models.DecimalField(max_digits=10, decimal_places=2, default=0.00)
+    last_four_digits = models.CharField(max_length=4, null=True, blank=True)
+    current_plan = models.CharField(
+        max_length=20,
+        choices=[
+            ('free', 'Free'),
+            ('starter', 'Starter'),
+            ('basic', 'Basic'),
+            ('pro', 'Pro'),
+            ('enterprise', 'Enterprise')
+        ],
+        default='free'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Billing {self.id} - {self.current_plan}"
+
+    @property
+    def user(self):
+        """Get the user associated with this billing record"""
+        return self.user_billing.first()
+
+
 class CustomUserManager(BaseUserManager):
     """
     Custom user manager for handling user creation.
@@ -62,6 +95,14 @@ class CustomUserManager(BaseUserManager):
         return self.create_user(email=email, password=password, **extra_fields)
 
 
+def get_default_package_plan():
+    return {
+        'plan': 'free',
+        'features': [],
+        'limits': {},
+        'expiry_date': None
+    }
+
 class User(AbstractUser):
     """
     Custom User model that uses email for authentication.
@@ -97,6 +138,40 @@ class User(AbstractUser):
     is_verified = models.BooleanField(
         default=False,
         help_text="Indicates whether the user's email has been verified"
+    )
+    
+    # Extended editable fields
+    extended_editable_field_1 = models.CharField(max_length=64, null=True, blank=True, default=None)
+    extended_editable_field_2 = models.CharField(max_length=64, null=True, blank=True, default=None)
+    extended_editable_field_3 = models.CharField(max_length=64, null=True, blank=True, default=None)
+    extended_editable_field_4 = models.CharField(max_length=64, null=True, blank=True, default=None)
+    extended_editable_field_5 = models.CharField(max_length=64, null=True, blank=True, default=None)
+    
+    # Boolean fields
+    extended_boolean_field_1 = models.BooleanField(null=True, blank=True, default=True)
+    extended_boolean_field_2 = models.BooleanField(null=True, blank=True, default=True)
+    extended_boolean_field_3 = models.BooleanField(null=True, blank=True, default=True)
+    
+    # JSON fields
+    extended_json_field_1 = models.JSONField(null=True, blank=True, default=None)
+    extended_json_field_2 = models.JSONField(null=True, blank=True, default=None)
+    extended_json_field_3 = models.JSONField(null=True, blank=True, default=None)
+    extended_json_field_4 = models.JSONField(null=True, blank=True, default=None)
+
+    # New fields
+    is_restricted = models.BooleanField(default=False)
+    social_google = models.CharField(max_length=255, null=True, blank=True)
+    social_microsoft = models.CharField(max_length=255, null=True, blank=True)
+    social_github = models.CharField(max_length=255, null=True, blank=True)
+    kyc_completed = models.BooleanField(default=False)
+    package_plan = models.JSONField(default=get_default_package_plan)
+    custom_notification = models.TextField(null=True, blank=True)
+    billing = models.ForeignKey(
+        Billing,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='user_billing'
     )
 
     # Use email as the unique identifier for authentication
