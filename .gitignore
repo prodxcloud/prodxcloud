@@ -90,3 +90,13 @@ push.sh
 
 # Exclude all .env files
 .env*
+
+# Docker and entrypoint files
+docker-compose.yaml
+docker-compose.yml
+entrypoint.sh
+Dockerfile
+Makefile
+Makefile.in
+database.ini
+
