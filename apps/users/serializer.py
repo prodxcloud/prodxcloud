@@ -1,12 +1,19 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
+from .models import User, Organization, Billing
 
 User = get_user_model()
 
+class OrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = ('id', 'name', 'created_at', 'updated_at')
+        read_only_fields = ('id', 'created_at', 'updated_at')
+
 class BillingSerializer(serializers.ModelSerializer):
     class Meta:
-        model = User.billing.field.related_model
+        model = Billing
         fields = ('id', 'payment_method', 'usage', 'current_balance', 'credits', 
                  'last_four_digits', 'current_plan', 'created_at', 'updated_at')
         read_only_fields = ('id', 'created_at', 'updated_at')
@@ -28,13 +35,13 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'email', 'username', 'phone', 'password', 'first_name', 'last_name')
+        read_only_fields = ('id',)
 
     def create(self, validated_data):
         # Create the user
         user = User.objects.create_user(**validated_data)
         
         # Create a default billing record for the user
-        from .models import Billing
         billing = Billing.objects.create(
             current_plan='free',
             payment_method=None,
@@ -74,6 +81,8 @@ class UserSerializer(serializers.ModelSerializer):
         custom_notification (str): Custom notification text
         billing (dict): User's billing information
     """
+    organization = OrganizationSerializer(read_only=True)
+    organization_id = serializers.IntegerField(write_only=True, required=False)
     billing = BillingSerializer(read_only=True)
 
     class Meta:
@@ -94,9 +103,27 @@ class UserSerializer(serializers.ModelSerializer):
             # New fields
             'is_restricted', 'social_google', 'social_microsoft', 
             'social_github', 'kyc_completed', 'package_plan', 
-            'custom_notification', 'billing'
+            'custom_notification', 'billing', 'organization', 'organization_id',
+            'is_active', 'is_staff', 'is_superuser'
         )
         read_only_fields = ('id', 'date_joined', 'last_login')
+        extra_kwargs = {
+            'password': {'write_only': True}
+        }
+
+    def create(self, validated_data):
+        organization_id = validated_data.pop('organization_id', None)
+        user = User.objects.create_user(**validated_data)
+        
+        if organization_id:
+            try:
+                organization = Organization.objects.get(id=organization_id)
+                user.organization = organization
+                user.save()
+            except Organization.DoesNotExist:
+                pass
+        
+        return user
 
 class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
     """

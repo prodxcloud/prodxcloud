@@ -1,6 +1,8 @@
 import uuid
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils.translation import gettext_lazy as _
+from django.utils import timezone
 
 
 class Billing(models.Model):
@@ -103,32 +105,29 @@ def get_default_package_plan():
         'expiry_date': None
     }
 
-class User(AbstractUser):
+class Organization(models.Model):
     """
-    Custom User model that uses email for authentication.
-    
-    This model extends Django's AbstractUser to provide:
-    - UUID as primary key
-    - Email-based authentication
-    - Optional phone number
-    - Email verification status
-    - OTP secret for two-factor authentication
+    Represents a company or organization that can have multiple users and workspaces.
     
     Attributes:
-        id (UUIDField): Unique identifier for the user
-        email (EmailField): User's email address
-        phone (CharField): User's phone number
-        last_otp_secret (CharField): Secret for OTP generation
-        is_verified (BooleanField): Email verification status
-        first_name (CharField): User's first name
-        last_name (CharField): User's last name
-        username (CharField): User's username
-        date_joined (DateTimeField): When the user joined
-        last_login (DateTimeField): Last login timestamp
+        name (str): The name of the organization
+        created_at (datetime): When the organization was created
+        updated_at (datetime): When the organization was last updated
     """
-    id = models.UUIDField(
-        primary_key=True, unique=True, default=uuid.uuid4, editable=False
-    )
+    
+    name = models.CharField(max_length=255)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    def __str__(self):
+        return self.name
+
+class User(AbstractUser):
+    """
+    Custom User model that extends Django's AbstractUser.
+    """
+    # Revert back to default AutoField ID
+    id = models.BigAutoField(primary_key=True, auto_created=True)
     email = models.EmailField(unique=True, null=True, blank=True)
     phone = models.CharField(max_length=15, unique=True, null=True, blank=True)
     last_otp_secret = models.CharField(
@@ -157,7 +156,7 @@ class User(AbstractUser):
     extended_json_field_2 = models.JSONField(null=True, blank=True, default=None)
     extended_json_field_3 = models.JSONField(null=True, blank=True, default=None)
     extended_json_field_4 = models.JSONField(null=True, blank=True, default=None)
-
+    
     # New fields
     is_restricted = models.BooleanField(default=False)
     social_google = models.CharField(max_length=255, null=True, blank=True)
@@ -173,36 +172,26 @@ class User(AbstractUser):
         blank=True,
         related_name='user_billing'
     )
-
+    organization = models.ForeignKey(
+        Organization,
+        on_delete=models.CASCADE,
+        related_name='users',
+        null=True,
+        blank=True
+    )
+    
     # Use email as the unique identifier for authentication
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
-
+    
     objects = CustomUserManager()
-
+    
     def __str__(self):
-        """
-        Return a string representation of the user.
-        
-        Returns:
-            str: The user's email, phone, or username
-        """
         return self.email or self.phone or self.username
-
+    
     def save(self, *args, **kwargs):
-        """
-        Save the user instance.
-        
-        If first_name is not provided, it will be set to username or email.
-        
-        Args:
-            *args: Variable length argument list
-            **kwargs: Arbitrary keyword arguments
-        """
-        # If first_name is not provided, use username or email as fallback.
-        if not self.first_name:
-            if self.username:
-                self.first_name = self.username
-            elif self.email:
-                self.first_name = self.email
+        if not self.username:
+            self.username = self.email
+        if not self.first_name and self.email:
+            self.first_name = self.email
         super().save(*args, **kwargs)

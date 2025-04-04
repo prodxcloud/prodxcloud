@@ -2,150 +2,122 @@
 
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, Billing
+from django.utils.html import format_html
+from .models import User, Organization, Billing
+from apps.infrastructure.models import Workspace
 
+class WorkspaceInline(admin.TabularInline):
+    model = Workspace
+    extra = 0
+    fields = ('name', 'is_active', 'created_at')
+    readonly_fields = ('created_at',)
+    can_delete = False
+    show_change_link = True
+
+@admin.register(Organization)
+class OrganizationAdmin(admin.ModelAdmin):
+    list_display = ('name', 'created_at', 'get_users_count')
+    list_filter = ('created_at',)
+    search_fields = ('name',)
+    readonly_fields = ('created_at',)
+
+    def get_users_count(self, obj):
+        return obj.users.count()
+    get_users_count.short_description = 'Users Count'
+
+@admin.register(Billing)
 class BillingAdmin(admin.ModelAdmin):
-    """
-    Admin interface for the Billing model.
-    
-    Provides a customized admin interface for managing billing records with:
-    - List display showing key billing information
-    - Filtering options for plan type
-    - Search functionality across multiple fields
-    - Organized field sets for billing details
-    """
-    list_display = ('id', 'get_user_email', 'get_user_username', 'current_plan', 'current_balance', 'credits', 'created_at')
-    list_filter = ('current_plan',)
-    search_fields = ('id', 'current_plan')
-    readonly_fields = ('created_at', 'updated_at', 'get_user_details')
-    
-    fieldsets = (
-        ('User Information', {'fields': ('get_user_details',)}),
-        ('Plan Information', {'fields': ('current_plan',)}),
-        ('Payment Information', {'fields': ('payment_method', 'last_four_digits')}),
-        ('Financial Details', {'fields': ('usage', 'current_balance', 'credits')}),
-        ('Timestamps', {'fields': ('created_at', 'updated_at')}),
-    )
-    
+    list_display = ('get_user_email', 'current_plan', 'current_balance', 'credits', 'created_at')
+    list_filter = ('current_plan', 'created_at')
+    search_fields = ('user_billing__email',)
+    readonly_fields = ('created_at',)
+
     def get_user_email(self, obj):
-        users = User.objects.filter(billing=obj)
-        user = users.first()
-        return user.email if user else 'No user'
-    get_user_email.short_description = 'User Email'
-
-    def get_user_username(self, obj):
-        users = User.objects.filter(billing=obj)
-        user = users.first()
-        return user.username if user else 'No user'
-    get_user_username.short_description = 'Username'
-
-    def get_user_details(self, obj):
-        users = User.objects.filter(billing=obj)
-        user = users.first()
+        user = obj.user
         if user:
-            return f"""
-            <div>
-                <p><strong>Email:</strong> {user.email}</p>
-                <p><strong>Username:</strong> {user.username}</p>
-                <p><strong>Active:</strong> {user.is_active}</p>
-                <p><strong>Staff:</strong> {user.is_staff}</p>
-                <p><strong>Verified:</strong> {user.is_verified}</p>
-                <p><strong>Date Joined:</strong> {user.date_joined}</p>
-            </div>
-            """
-        return "No user associated"
-    get_user_details.short_description = 'User Details'
-    get_user_details.allow_tags = True
+            return format_html('<a href="/admin/users/user/{}/">{}</a>', user.id, user.email)
+        return '-'
+    get_user_email.short_description = 'User'
+    get_user_email.admin_order_field = 'user_billing__email'
 
+@admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    """
-    Custom admin interface for the User model.
+    list_display = ('email', 'username', 'phone', 'is_verified', 'get_organization', 'get_billing_plan', 'is_active', 'date_joined')
+    list_filter = ('is_verified', 'is_active', 'is_staff', 'organization', 'billing__current_plan')
+    search_fields = ('email', 'username', 'phone', 'first_name', 'last_name', 'organization__name')
+    ordering = ('-date_joined',)
+    filter_horizontal = ('groups', 'user_permissions')
+    inlines = [WorkspaceInline]
     
-    Provides a customized admin interface for managing users with:
-    - List display showing key user information
-    - Filtering options for staff and active status
-    - Organized field sets for user details
-    - Search functionality across multiple fields
-    """
-    model = User
-    list_display = ('email', 'username', 'phone', 'is_staff', 'is_active', 'is_verified', 'kyc_completed', 'get_current_plan')
-    list_filter = ('is_staff', 'is_active', 'is_verified', 'kyc_completed', 'is_restricted', 'billing__current_plan')
-    search_fields = ('email', 'username', 'phone', 'first_name', 'last_name')
-    ordering = ('email',)
+    def get_organization(self, obj):
+        if obj.organization:
+            return format_html('<a href="/admin/users/organization/{}/">{}</a>', 
+                             obj.organization.id, obj.organization.name)
+        return '-'
+    get_organization.short_description = 'Organization'
+    get_organization.admin_order_field = 'organization__name'
 
-    def get_current_plan(self, obj):
-        return obj.billing.current_plan if obj.billing else 'No Plan'
-    get_current_plan.short_description = 'Current Plan'
+    def get_billing_plan(self, obj):
+        if obj.billing:
+            return format_html('<a href="/admin/users/billing/{}/">{}</a>', 
+                             obj.billing.id, obj.billing.current_plan.upper())
+        return '-'
+    get_billing_plan.short_description = 'Billing Plan'
+    get_billing_plan.admin_order_field = 'billing__current_plan'
     
     fieldsets = (
-        ('Basic Information', {
-            'fields': ('email', 'username', 'password', 'first_name', 'last_name', 'phone')
+        (None, {
+            'fields': ('email', 'username', 'password'),
+            'classes': ('wide',)
         }),
-        ('Status & Verification', {
-            'fields': ('is_verified', 'kyc_completed', 'is_restricted', 'last_otp_secret')
+        ('Personal Information', {
+            'fields': ('first_name', 'last_name', 'phone'),
+            'classes': ('wide',)
         }),
-        ('Social Accounts', {
-            'fields': ('social_google', 'social_microsoft', 'social_github'),
+        ('Account Status', {
+            'fields': (
+                ('is_verified', 'is_active'),
+                ('is_staff', 'is_superuser'),
+                'kyc_completed'
+            )
+        }),
+        ('Organization & Billing', {
+            'fields': ('organization', 'billing'),
+            'classes': ('wide',)
+        }),
+        ('Social Authentication', {
+            'fields': (
+                'social_google',
+                'social_microsoft',
+                'social_github'
+            ),
+            'classes': ('collapse',)
+        }),
+        ('Package & Features', {
+            'fields': ('package_plan', 'is_restricted'),
             'classes': ('collapse',)
         }),
         ('Extended Fields', {
             'fields': (
-                'extended_editable_field_1', 'extended_editable_field_2',
-                'extended_editable_field_3', 'extended_editable_field_4',
-                'extended_editable_field_5'
+                ('extended_editable_field_1', 'extended_editable_field_2'),
+                ('extended_boolean_field_1', 'extended_boolean_field_2'),
+                ('extended_json_field_1', 'extended_json_field_2')
             ),
             'classes': ('collapse',)
         }),
-        ('Boolean Fields', {
-            'fields': (
-                'extended_boolean_field_1', 'extended_boolean_field_2',
-                'extended_boolean_field_3'
-            ),
+        ('Important Dates', {
+            'fields': ('last_login', 'date_joined'),
             'classes': ('collapse',)
-        }),
-        ('JSON Fields', {
-            'fields': (
-                'extended_json_field_1', 'extended_json_field_2',
-                'extended_json_field_3', 'extended_json_field_4',
-                'package_plan'
-            ),
-            'classes': ('collapse',)
-        }),
-        ('Billing & Notifications', {
-            'fields': ('billing', 'custom_notification'),
         }),
         ('Permissions', {
-            'fields': ('is_active', 'is_staff', 'is_superuser', 'groups', 'user_permissions'),
-        }),
-        ('Important dates', {
-            'fields': ('last_login', 'date_joined'),
-        }),
+            'fields': ('groups', 'user_permissions'),
+            'classes': ('collapse',)
+        })
     )
     
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': (
-                'email', 'username', 'phone', 'password1', 'password2',
-                'is_staff', 'is_active', 'is_verified', 'kyc_completed'
-            )
+            'fields': ('email', 'username', 'password1', 'password2', 'organization'),
         }),
     )
-
-    def save_model(self, request, obj, form, change):
-        """
-        Override save_model to ensure billing record exists
-        """
-        if not change:  # If this is a new user
-            super().save_model(request, obj, form, change)
-            # Create billing if it doesn't exist
-            if not obj.billing:
-                from .models import Billing
-                billing = Billing.objects.create()
-                obj.billing = billing
-                obj.save()
-        else:
-            super().save_model(request, obj, form, change)
-
-admin.site.register(User, UserAdmin)
-admin.site.register(Billing, BillingAdmin)

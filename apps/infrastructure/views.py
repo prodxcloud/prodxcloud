@@ -1,7 +1,21 @@
+"""
+Infrastructure Views Module
+
+This module contains the view classes for managing cloud infrastructure resources.
+It provides REST API endpoints for provisioning and managing AWS resources through
+the terminal server, as well as managing workspaces and deployments.
+
+The views handle:
+- User authentication and authorization
+- Request validation and error handling
+- Resource provisioning through the deployment service
+- Workspace and deployment management
+"""
+
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from django.conf import settings
 import os
 import json
@@ -12,14 +26,32 @@ import asyncio
 import subprocess
 import sys
 from pathlib import Path
-from .models import Deployment, ResourceConnection, DeploymentActivity
+from .models import Deployment, ResourceConnection, DeploymentActivity, Workspace, CloudOperation
 import logging
-from .terraform_manager import TerraformManager
+from rest_framework import viewsets, permissions
+from .serializers import (
+    WorkspaceSerializer, 
+    CloudOperationSerializer, 
+    DeploymentSerializer, 
+    ResourceConnectionSerializer,
+    DeploymentActivitySerializer
+)
+from services.infrastructure.deployment_service import DeploymentService
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import action
 
 logger = logging.getLogger(__name__)
 
-class BaseProvisionView(APIView):
-    permission_classes = [AllowAny]  # Allow any request
+class BaseProvisionView(viewsets.ViewSet):
+    """
+    Base view for provisioning cloud resources.
+    
+    This class provides common functionality for provisioning different types
+    of cloud resources through the terminal server API.
+    """
+    
+    permission_classes = [IsAuthenticated]
+    deployment_service = DeploymentService()
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -149,9 +181,31 @@ class BaseProvisionView(APIView):
         """Get the template directory for a specific resource type"""
         return os.path.join(settings.INFRASTRUCTURE_ROOT, 'templates', resource_type.lower())
 
-    def create_deployment_directory(self, deployment_id):
+    def get_workspace(self, workspace_id):
+        """Get a workspace and verify user access."""
+        return get_object_or_404(Workspace, id=workspace_id, user=self.request.user)
+
+    def prepare_deployment(self, workspace_id, resource_type, resource_name, configuration):
+        """Prepare a new deployment"""
+        workspace = self.get_workspace(workspace_id)
+        deployment = Deployment.objects.create(
+            workspace=workspace,
+            resource_type=resource_type,
+            resource_name=resource_name,
+            status='PENDING',
+            configuration=configuration
+        )
+        return deployment
+
+    def create_deployment_directory(self, deployment_id, workspace_id):
         """Create a new deployment directory and copy template files"""
-        deployment_dir = os.path.join(settings.INFRASTRUCTURE_ROOT, 'workspaces', str(deployment_id))
+        workspace = self.get_workspace(workspace_id)
+        deployment_dir = os.path.join(
+            settings.INFRASTRUCTURE_ROOT, 
+            'workspaces', 
+            str(workspace.id),
+            str(deployment_id)
+        )
         os.makedirs(deployment_dir, exist_ok=True)
         return deployment_dir
 
@@ -192,16 +246,6 @@ class BaseProvisionView(APIView):
                     f.write(f'{key} = {value}\n')
                 else:
                     f.write(f'{key} = "{value}"\n')
-
-    def prepare_deployment(self, resource_type, resource_name, configuration):
-        """Prepare a new deployment"""
-        deployment = Deployment.objects.create(
-            resource_type=resource_type,
-            resource_name=resource_name,
-            status='PENDING',
-            configuration=configuration
-        )
-        return deployment
 
     def capture_terraform_state(self, deployment_dir, deployment):
         """Capture and store Terraform state"""
@@ -337,245 +381,447 @@ class BaseProvisionView(APIView):
             deployment.save()
             raise e
 
-class EC2ProvisionView(BaseProvisionView):
-    def generate_terraform_code(self, data):
-        """Generate Terraform code for EC2 provisioning"""
-        ec2_config = {
-            'instance_name': data['instance_name'],
-            'instance_type': data.get('instance_type', 't3.micro'),
-            'ami_id': data.get('ami_id', 'ami-0c55b159cbfafe1f0'),  # Amazon Linux 2 AMI
-            'subnet_id': data['subnet_id'],
-            'vpc_id': data['vpc_id'],
-            'key_name': data.get('key_name', ''),
-            'region': 'us-west-2',
-            'tags': data.get('tags', {})
-        }
-        return ec2_config
+    def create(self, request, *args, **kwargs):
+        """
+        Create a new resource provisioning deployment.
+        
+        Args:
+            request: HTTP request object containing provisioning configuration
+            
+        Returns:
+            Response: JSON response with deployment information or error
+        """
+        workspace_id = request.data.get('workspace_id')
+        if not workspace_id:
+            return Response({'error': 'workspace_id is required'}, status=status.HTTP_400_BAD_REQUEST)
 
-    def post(self, request, *args, **kwargs):
+        workspace = self.get_workspace(workspace_id)
+        config = request.data.copy()
+        config['username'] = request.user.username
+
+        # Create deployment record
+        deployment = Deployment.objects.create(
+            workspace=workspace,
+            resource_type=self.resource_type,
+            operation='create',
+            status='pending'
+        )
+
         try:
-            # Validate required fields
-            required_fields = ['instance_name', 'subnet_id', 'vpc_id']
-            for field in required_fields:
-                if field not in request.data:
-                    return Response({
-                        'error': f'{field} is required'
-                    }, status=status.HTTP_400_BAD_REQUEST)
+            # Call the appropriate provisioning method
+            result = getattr(self.deployment_service, f'provision_{self.resource_type.lower()}')(config)
+            
+            if 'error' in result:
+                deployment.status = 'failed'
+                deployment.error_message = result['error']
+                deployment.save()
+                return Response(result, status=status.HTTP_400_BAD_REQUEST)
 
-            logger.info(f"Starting EC2 provisioning for {request.data['instance_name']}")
-            
-            # Create deployment record
-            deployment = Deployment.objects.create(
-                resource_type='ec2',
-                operation='create',
-                status='PENDING'
-            )
-            logger.info(f"[{deployment.deployment_id}] Deployment record created")
-            
-            # Generate Terraform configuration
-            ec2_config = self.generate_terraform_code(request.data)
-            logger.info(f"[{deployment.deployment_id}] Generated Terraform configuration")
-            
-            # Create deployment directory and copy templates
-            template_dir = self.get_template_dir('ec2')
-            deployment_dir = self.create_deployment_directory(deployment.deployment_id)
-            self.copy_template_files(template_dir, deployment_dir)
-            logger.info(f"[{deployment.deployment_id}] Template files copied to deployment directory")
-            
-            # Write variables
-            self.write_variables(deployment_dir, ec2_config)
-            logger.info(f"[{deployment.deployment_id}] Variables written to deployment directory")
-            
-            # Run Terraform
-            logger.info(f"[{deployment.deployment_id}] Starting Terraform operations")
-            self.run_terraform_sync(deployment)
-            
-            logger.info(f"[{deployment.deployment_id}] EC2 provisioning initiated successfully")
+            deployment.status = 'in_progress'
+            deployment.save()
             return Response({
-                'deployment_id': str(deployment.deployment_id),
-                'status': deployment.status,
-                'message': 'EC2 provisioning initiated'
-            }, status=status.HTTP_202_ACCEPTED)
-            
+                'status': 'success',
+                'deployment_id': str(deployment.id),
+                'response': result['response']
+            })
+
         except Exception as e:
-            error_msg = f"EC2 provisioning failed: {str(e)}"
-            logger.error(error_msg)
-            return Response({
-                'error': str(e)
-            }, status=status.HTTP_400_BAD_REQUEST)
+            deployment.status = 'failed'
+            deployment.error_message = str(e)
+            deployment.save()
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-class VPCProvisionView(BaseProvisionView):
-    def generate_terraform_code(self, data):
-        """Generate Terraform code for VPC provisioning"""
-        vpc_config = {
-            'vpc_name': data['vpc_name'],
-            'cidr_block': data.get('cidr_block', '10.0.0.0/16'),
-            'region': 'us-west-2',
-            'azs': data.get('availability_zones', ['us-west-2a', 'us-west-2b']),
-            'private_subnets': data.get('private_subnets', ['10.0.1.0/24', '10.0.2.0/24']),
-            'public_subnets': data.get('public_subnets', ['10.0.101.0/24', '10.0.102.0/24']),
-            'enable_nat_gateway': data.get('enable_nat_gateway', True),
-            'single_nat_gateway': data.get('single_nat_gateway', True),
-            'enable_vpn_gateway': data.get('enable_vpn_gateway', False),
-            'tags': data.get('tags', {})
-        }
-        return vpc_config
-
-    def post(self, request, *args, **kwargs):
-        try:
-            # Validate required fields
-            if 'vpc_name' not in request.data:
-                logger.error("VPC provisioning failed: vpc_name is required")
-                return Response({
-                    'error': 'vpc_name is required'
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            logger.info(f"Starting VPC provisioning for {request.data['vpc_name']}")
-            
-            # Create deployment record
-            deployment = self.prepare_deployment(
-                resource_type='VPC',
-                resource_name=request.data['vpc_name'],
-                configuration=request.data
-            )
-            logger.info(f"[{deployment.deployment_id}] Deployment record created")
-            
-            # Generate Terraform configuration
-            vpc_config = self.generate_terraform_code(request.data)
-            logger.info(f"[{deployment.deployment_id}] Generated Terraform configuration")
-            
-            # Create deployment directory and copy templates
-            template_dir = self.get_template_dir('vpc')
-            deployment_dir = self.create_deployment_directory(deployment.deployment_id)
-            self.copy_template_files(template_dir, deployment_dir)
-            logger.info(f"[{deployment.deployment_id}] Template files copied to deployment directory")
-            
-            # Write variables
-            self.write_variables(deployment_dir, vpc_config)
-            logger.info(f"[{deployment.deployment_id}] Variables written to deployment directory")
-            
-            # Run Terraform
-            logger.info(f"[{deployment.deployment_id}] Starting Terraform operations")
-            self.run_terraform_sync(deployment)
-            
-            logger.info(f"[{deployment.deployment_id}] VPC provisioning initiated successfully")
-            return Response({
-                'deployment_id': deployment.deployment_id,
-                'status': deployment.status,
-                'message': 'VPC provisioning initiated'
-            }, status=status.HTTP_202_ACCEPTED)
-            
-        except Exception as e:
-            error_msg = f"VPC provisioning failed: {str(e)}"
-            logger.error(error_msg)
-            return Response({
-                'error': str(e)
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-class S3ProvisionView(BaseProvisionView):
-    def generate_terraform_code(self, data):
-        """Generate Terraform code for S3 bucket provisioning"""
-        s3_config = {
-            'bucket_name': data['bucket_name'],
-            'region': 'us-east-1',
-            'versioning_enabled': data.get('versioning_enabled', False),
-            'tags': data.get('tags', {})
-        }
-        return s3_config
-
-    def post(self, request, *args, **kwargs):
-        try:
-            # Validate required fields
-            if 'bucket_name' not in request.data:
-                return Response({
-                    'error': 'bucket_name is required'
-                }, status=status.HTTP_400_BAD_REQUEST)
-
-            logger.info(f"Starting S3 bucket provisioning for {request.data['bucket_name']}")
-            
-            # Create deployment record
-            deployment = Deployment.objects.create(
-                resource_type='s3',
-                operation='create',
-                status='PENDING'
-            )
-            logger.info(f"[{deployment.deployment_id}] Deployment record created")
-            
-            # Generate Terraform configuration
-            s3_config = self.generate_terraform_code(request.data)
-            logger.info(f"[{deployment.deployment_id}] Generated Terraform configuration")
-            
-            # Create deployment directory and copy templates
-            template_dir = self.get_template_dir('s3')
-            deployment_dir = self.create_deployment_directory(deployment.deployment_id)
-            self.copy_template_files(template_dir, deployment_dir)
-            logger.info(f"[{deployment.deployment_id}] Template files copied to deployment directory")
-            
-            # Write variables
-            self.write_variables(deployment_dir, s3_config)
-            logger.info(f"[{deployment.deployment_id}] Variables written to deployment directory")
-            
-            # Run Terraform
-            logger.info(f"[{deployment.deployment_id}] Starting Terraform operations")
-            self.run_terraform_sync(deployment)
-            
-            logger.info(f"[{deployment.deployment_id}] S3 bucket provisioning initiated successfully")
-            return Response({
-                'deployment_id': str(deployment.deployment_id),
-                'status': deployment.status,
-                'message': 'S3 bucket provisioning initiated'
-            }, status=status.HTTP_202_ACCEPTED)
-            
-        except Exception as e:
-            error_msg = f"S3 bucket provisioning failed: {str(e)}"
-            logger.error(error_msg)
-            return Response({
-                'error': str(e)
-            }, status=status.HTTP_400_BAD_REQUEST)
-
-class ResourceConnectionView(APIView):
-    permission_classes = [AllowAny]  # Allow any request
+class EC2ProvisionView(APIView):
+    """
+    API endpoint for provisioning EC2 instances.
+    """
+    permission_classes = [IsAuthenticated]
     
     def post(self, request):
+        """
+        Create a new EC2 instance.
+        
+        Request body:
+        {
+            "workspace_id": "uuid",
+            "instance_type": "string",
+            "ami_id": "string",
+            "key_name": "string",
+            "security_groups": ["string"],
+            "subnet_id": "string",
+            "tags": {
+                "key": "value"
+            }
+        }
+        """
         try:
-            source = Deployment.objects.get(deployment_id=request.data['source_id'])
-            target = Deployment.objects.get(deployment_id=request.data['target_id'])
+            workspace = Workspace.objects.get(id=request.data.get('workspace_id'))
+            if workspace.user != request.user:
+                return Response(
+                    {"error": "You don't have permission to access this workspace"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
             
-            connection = ResourceConnection.objects.create(
-                source=source,
-                target=target,
-                connection_type=request.data['connection_type'],
-                configuration=request.data.get('configuration', {})
+            # Create deployment
+            deployment = Deployment.objects.create(
+                workspace=workspace,
+                resource_type='ec2',
+                operation='create',
+                status='pending'
             )
             
-            return Response({
-                'message': 'Resource connection created',
-                'connection_id': str(connection.id)
-            }, status=status.HTTP_201_CREATED)
+            # Start deployment
+            deployment_service = DeploymentService()
+            deployment_service.start_deployment(deployment.id)
             
+            return Response(
+                {
+                    "message": "EC2 instance provisioning started",
+                    "deployment_id": str(deployment.id)
+                },
+                status=status.HTTP_202_ACCEPTED
+            )
+            
+        except Workspace.DoesNotExist:
+            return Response(
+                {"error": "Workspace not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
         except Exception as e:
-            return Response({
-                'error': str(e)
-            }, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class VPCProvisionView(APIView):
+    """
+    API endpoint for provisioning VPCs.
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        """
+        Create a new VPC.
+        
+        Request body:
+        {
+            "workspace_id": "uuid",
+            "cidr_block": "string",
+            "enable_dns_support": boolean,
+            "enable_dns_hostnames": boolean,
+            "tags": {
+                "key": "value"
+            }
+        }
+        """
+        try:
+            workspace = Workspace.objects.get(id=request.data.get('workspace_id'))
+            if workspace.user != request.user:
+                return Response(
+                    {"error": "You don't have permission to access this workspace"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            
+            # Create deployment
+            deployment = Deployment.objects.create(
+                workspace=workspace,
+                resource_type='vpc',
+                operation='create',
+                status='pending'
+            )
+            
+            # Start deployment
+            deployment_service = DeploymentService()
+            deployment_service.start_deployment(deployment.id)
+            
+            return Response(
+                {
+                    "message": "VPC provisioning started",
+                    "deployment_id": str(deployment.id)
+                },
+                status=status.HTTP_202_ACCEPTED
+            )
+            
+        except Workspace.DoesNotExist:
+            return Response(
+                {"error": "Workspace not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class S3ProvisionView(APIView):
+    """
+    API endpoint for provisioning S3 buckets.
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def post(self, request):
+        """
+        Create a new S3 bucket.
+        
+        Request body:
+        {
+            "workspace_id": "uuid",
+            "bucket_name": "string",
+            "aws_region": "string",
+            "tags": {
+                "key": "value"
+            },
+            "website_enabled": boolean,
+            "index_document": "string",
+            "error_document": "string",
+            "enable_public_access": boolean
+        }
+        """
+        try:
+            workspace = Workspace.objects.get(id=request.data.get('workspace_id'))
+            if workspace.user != request.user:
+                return Response(
+                    {"error": "You don't have permission to access this workspace"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            
+            # Create deployment
+            deployment = Deployment.objects.create(
+                workspace=workspace,
+                resource_type='s3',
+                operation='create',
+                status='pending'
+            )
+            
+            # Start deployment
+            deployment_service = DeploymentService()
+            deployment_service.start_deployment(deployment.id)
+            
+            return Response(
+                {
+                    "message": "S3 bucket provisioning started",
+                    "deployment_id": str(deployment.id)
+                },
+                status=status.HTTP_202_ACCEPTED
+            )
+            
+        except Workspace.DoesNotExist:
+            return Response(
+                {"error": "Workspace not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 class DeploymentStatusView(APIView):
-    permission_classes = [AllowAny]  # Allow any request
+    """
+    API endpoint for checking deployment status.
+    """
+    permission_classes = [IsAuthenticated]
     
     def get(self, request, deployment_id):
+        """
+        Get the status of a deployment.
+        """
         try:
-            deployment = Deployment.objects.get(deployment_id=deployment_id)
-            return Response({
-                'deployment_id': deployment.deployment_id,
-                'resource_type': deployment.resource_type,
-                'operation': deployment.operation,
-                'status': deployment.status,
-                'error_message': deployment.error_message,
-                'created_at': deployment.created_at,
-                'updated_at': deployment.updated_at,
-                'terraform_state': deployment.terraform_state
-            })
+            deployment = Deployment.objects.get(id=deployment_id)
+            if deployment.workspace.user != request.user:
+                return Response(
+                    {"error": "You don't have permission to access this deployment"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            
+            deployment_service = DeploymentService()
+            status = deployment_service.get_deployment_status(deployment.id)
+            
+            return Response(status)
+            
         except Deployment.DoesNotExist:
             return Response(
-                {'error': f'Deployment {deployment_id} not found'},
+                {"error": "Deployment not found"},
                 status=status.HTTP_404_NOT_FOUND
-            ) 
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class WorkspaceViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing workspaces.
+    Handles CRUD operations and includes support for extended fields.
+    """
+    queryset = Workspace.objects.all()
+    serializer_class = WorkspaceSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        """Filter workspaces by user and organization"""
+        queryset = super().get_queryset()
+        return queryset.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        """Create workspace with user and handle extended fields"""
+        extended_fields = {}
+        # Extract extended fields from request data
+        for field in serializer.validated_data:
+            if field.startswith('extended_'):
+                extended_fields[field] = serializer.validated_data[field]
+        
+        # Create workspace with user and extended fields
+        serializer.save(
+            user=self.request.user,
+            **extended_fields
+        )
+
+class CloudOperationViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing cloud operations.
+    Handles CRUD operations and includes support for extended fields.
+    """
+    queryset = CloudOperation.objects.all()
+    serializer_class = CloudOperationSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        """Filter operations by user's workspaces"""
+        return CloudOperation.objects.filter(workspace__user=self.request.user)
+
+    def perform_create(self, serializer):
+        """Create operation with extended fields"""
+        extended_fields = {}
+        for field in serializer.validated_data:
+            if field.startswith('extended_'):
+                extended_fields[field] = serializer.validated_data[field]
+        
+        serializer.save(**extended_fields)
+
+class DeploymentViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing deployments.
+    Handles CRUD operations and includes support for extended fields.
+    """
+    queryset = Deployment.objects.all()
+    serializer_class = DeploymentSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        """Filter deployments by user's workspaces"""
+        return Deployment.objects.filter(workspace__user=self.request.user)
+
+    def perform_create(self, serializer):
+        """Create deployment with extended fields"""
+        extended_fields = {}
+        for field in serializer.validated_data:
+            if field.startswith('extended_'):
+                extended_fields[field] = serializer.validated_data[field]
+        
+        serializer.save(**extended_fields)
+
+class ResourceConnectionView(APIView):
+    """
+    API endpoint for managing resource connections.
+    """
+    permission_classes = [IsAuthenticated]
+    
+    def get(self, request):
+        """
+        List all resource connections for the user's workspaces.
+        """
+        user_workspaces = Workspace.objects.filter(user=request.user)
+        connections = ResourceConnection.objects.filter(
+            source__workspace__in=user_workspaces
+        ).select_related('source', 'target')
+        serializer = ResourceConnectionSerializer(connections, many=True)
+        return Response(serializer.data)
+    
+    def post(self, request):
+        """
+        Create a new resource connection.
+        
+        Request body:
+        {
+            "workspace_id": "uuid",
+            "source_id": "uuid",
+            "target_id": "uuid",
+            "connection_type": "string"
+        }
+        """
+        try:
+            workspace = Workspace.objects.get(id=request.data.get('workspace_id'))
+            if workspace.user != request.user:
+                return Response(
+                    {"error": "You don't have permission to access this workspace"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+            
+            # Verify source and target deployments belong to the workspace
+            source_id = request.data.get('source_id')
+            target_id = request.data.get('target_id')
+            
+            if not all([source_id, target_id]):
+                return Response(
+                    {"error": "source_id and target_id are required"},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Verify deployments exist and belong to the workspace
+            source = get_object_or_404(Deployment, deployment_id=source_id, workspace=workspace)
+            target = get_object_or_404(Deployment, deployment_id=target_id, workspace=workspace)
+            
+            connection_data = {
+                'source': source.deployment_id,
+                'target': target.deployment_id,
+                'connection_type': request.data.get('connection_type'),
+                'configuration': request.data.get('configuration', {})
+            }
+            
+            serializer = ResourceConnectionSerializer(data=connection_data)
+            if serializer.is_valid():
+                serializer.save()
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+            
+        except Workspace.DoesNotExist:
+            return Response(
+                {"error": "Workspace not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Deployment.DoesNotExist:
+            return Response(
+                {"error": "One or both deployments not found"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response(
+                {"error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+class DeploymentActivityViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing deployment activities.
+    Handles CRUD operations and includes support for extended fields.
+    """
+    queryset = DeploymentActivity.objects.all()
+    serializer_class = DeploymentActivitySerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        """Filter activities by user's deployments"""
+        return DeploymentActivity.objects.filter(
+            deployment__workspace__user=self.request.user
+        )
+
+    def perform_create(self, serializer):
+        """Create activity with extended fields"""
+        extended_fields = {}
+        for field in serializer.validated_data:
+            if field.startswith('extended_'):
+                extended_fields[field] = serializer.validated_data[field]
+        
+        serializer.save(**extended_fields) 

@@ -28,11 +28,13 @@ from apps.finances.views import AccountViewSet, TransactionViewSet, CategoryView
 from apps.users.views import UserViewSet
 from apps.products.views import ProductViewSet, CartViewSet, OrderViewSet
 from apps.infrastructure.views import (
-    VPCProvisionView,
-    EC2ProvisionView,
+    WorkspaceViewSet,
+    CloudOperationViewSet,
     S3ProvisionView,
-    DeploymentStatusView,
+    EC2ProvisionView,
+    VPCProvisionView,
     ResourceConnectionView,
+    DeploymentStatusView
 )
 
 schema_view = get_schema_view(
@@ -57,6 +59,8 @@ router.register(r'users', UserViewSet, basename="user")
 router.register(r'products', ProductViewSet, basename="product")
 router.register(r'carts', CartViewSet, basename="cart")
 router.register(r'orders', OrderViewSet, basename="order")
+router.register(r'workspaces', WorkspaceViewSet, basename='workspace')
+router.register(r'cloud-operations', CloudOperationViewSet, basename='cloud-operation')
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
@@ -98,12 +102,11 @@ urlpatterns = [
         path('payments/', include(payment_urls)),
         path('finances/', include(finances_urls)),
         path('infrastructure/', include([
-            path('provision/vpc', VPCProvisionView.as_view(), name='vpc-provision'),
-            path('provision/ec2', EC2ProvisionView.as_view(), name='ec2-provision'),
             path('provision/s3', S3ProvisionView.as_view(), name='s3-provision'),
-            path('connections', ResourceConnectionView.as_view(), name='resource-connection'),
+            path('provision/ec2', EC2ProvisionView.as_view(), name='ec2-provision'),
+            path('provision/vpc', VPCProvisionView.as_view(), name='vpc-provision'),
             path('deployments/<str:deployment_id>/status', DeploymentStatusView.as_view(), name='deployment-status'),
-            path('', include(infrastructure_urls)),
+            path('connections', ResourceConnectionView.as_view(), name='resource-connection'),
         ])),
     ])),
 ]
