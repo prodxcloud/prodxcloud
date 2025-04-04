@@ -1,7 +1,7 @@
 from django.db import models
 import uuid
 from django.utils import timezone
-from apps.users.models import User
+from apps.users.models import User, InstaNodeBox
 
 class Workspace(models.Model):
     """
@@ -11,6 +11,7 @@ class Workspace(models.Model):
     name = models.CharField(max_length=255)
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='workspaces')
     organization = models.ForeignKey('users.Organization', on_delete=models.CASCADE, related_name='workspaces')
+    insta_node = models.ForeignKey(InstaNodeBox, on_delete=models.SET_NULL, null=True, blank=True, related_name='workspaces')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True)

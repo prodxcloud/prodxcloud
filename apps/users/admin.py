@@ -3,7 +3,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.utils.html import format_html
-from .models import User, Organization, Billing
+from .models import User, Organization, Billing, InstaNodeBox
 from apps.infrastructure.models import Workspace
 
 class WorkspaceInline(admin.TabularInline):
@@ -14,12 +14,31 @@ class WorkspaceInline(admin.TabularInline):
     can_delete = False
     show_change_link = True
 
+class InstaNodeBoxInline(admin.TabularInline):
+    model = InstaNodeBox
+    extra = 0
+    fields = ('hostname', 'ip_address', 'status', 'os_type', 'box_type', 'created_at')
+    readonly_fields = ('created_at',)
+    can_delete = False
+    show_change_link = True
+
+@admin.register(InstaNodeBox)
+class InstaNodeBoxAdmin(admin.ModelAdmin):
+    list_display = ('hostname', 'user', 'organization', 'ip_address', 'status', 'os_type', 'box_type', 'created_at')
+    list_filter = ('status', 'os_type', 'box_type', 'created_at')
+    search_fields = ('hostname', 'user__email', 'organization__name', 'ip_address')
+    readonly_fields = ('created_at', 'last_seen')
+    
+    class Meta:
+        verbose_name = 'InstaNodeBox'
+        verbose_name_plural = 'InstaNodeBoxes'
+
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
-    list_display = ('name', 'created_at', 'get_users_count')
+    list_display = ('id', 'name', 'created_at', 'get_users_count')
     list_filter = ('created_at',)
     search_fields = ('name',)
-    readonly_fields = ('created_at',)
+    readonly_fields = ('id', 'created_at',)
 
     def get_users_count(self, obj):
         return obj.users.count()
@@ -42,12 +61,12 @@ class BillingAdmin(admin.ModelAdmin):
 
 @admin.register(User)
 class UserAdmin(BaseUserAdmin):
-    list_display = ('email', 'username', 'phone', 'is_verified', 'get_organization', 'get_billing_plan', 'is_active', 'date_joined')
+    list_display = ('email', 'username', 'phone', 'is_verified', 'get_organization', 'get_billing_plan', 'is_active', 'date_joined', 'get_instanodebox_count')
     list_filter = ('is_verified', 'is_active', 'is_staff', 'organization', 'billing__current_plan')
     search_fields = ('email', 'username', 'phone', 'first_name', 'last_name', 'organization__name')
     ordering = ('-date_joined',)
     filter_horizontal = ('groups', 'user_permissions')
-    inlines = [WorkspaceInline]
+    inlines = [WorkspaceInline, InstaNodeBoxInline]
     
     def get_organization(self, obj):
         if obj.organization:
@@ -64,6 +83,14 @@ class UserAdmin(BaseUserAdmin):
         return '-'
     get_billing_plan.short_description = 'Billing Plan'
     get_billing_plan.admin_order_field = 'billing__current_plan'
+
+    def get_instanodebox_count(self, obj):
+        count = obj.instanodeboxes.count()
+        if count > 0:
+            return format_html('<a href="/admin/users/instanodebox/?user__id__exact={}">{}</a>', 
+                             obj.id, count)
+        return count
+    get_instanodebox_count.short_description = 'NodeBoxes'
     
     fieldsets = (
         (None, {

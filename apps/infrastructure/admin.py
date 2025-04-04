@@ -25,10 +25,19 @@ class WorkspaceAdmin(admin.ModelAdmin):
     related deployments.
     """
     
-    list_display = ('name', 'user', 'organization', 'is_active', 'created_at')
-    list_filter = ('is_active', 'organization', 'created_at')
-    search_fields = ('name', 'user__email', 'organization__name')
+    list_display = ('name', 'user', 'organization', 'get_insta_node', 'is_active', 'created_at')
+    list_filter = ('is_active', 'organization', 'created_at', 'insta_node')
+    search_fields = ('name', 'user__email', 'organization__name', 'insta_node__hostname')
     readonly_fields = ('created_at',)
+    
+    def get_insta_node(self, obj):
+        """Display InstaNodeBox with link to admin"""
+        if obj.insta_node:
+            return format_html('<a href="/admin/users/instanodebox/{}/">{}</a>', 
+                             obj.insta_node.id, obj.insta_node.hostname or 'Unnamed Box')
+        return '-'
+    get_insta_node.short_description = 'InstaNodeBox'
+    get_insta_node.admin_order_field = 'insta_node__hostname'
     
     def user_email(self, obj):
         """Display user's email with link to user admin"""
