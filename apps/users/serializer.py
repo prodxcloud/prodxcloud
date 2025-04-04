@@ -1,7 +1,7 @@
 from rest_framework import serializers
 from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from .models import User, Organization, Billing
+from .models import User, Organization, Billing, InstaNodeBox
 
 User = get_user_model()
 
@@ -147,3 +147,73 @@ class MyTokenObtainPairSerializer(TokenObtainPairSerializer):
         data = super().validate(attrs)
         data['user'] = UserSerializer(self.user).data
         return data
+
+class InstaNodeBoxSerializer(serializers.ModelSerializer):
+    organization_name = serializers.CharField(source='organization.name', read_only=True)
+    organization_id = serializers.UUIDField(source='organization.id', read_only=True)
+    user_email = serializers.EmailField(source='user.email', read_only=True)
+    user_username = serializers.CharField(source='user.username', read_only=True)
+    current_plan = serializers.CharField(source='user.billing.current_plan', read_only=True)
+
+    class Meta:
+        model = InstaNodeBox
+        fields = [
+            'id', 'hostname', 'ip_address', 'os_type', 'status',
+            'box_type', 'storage_gb', 'category', 'license',
+            'is_default_node', 'last_seen', 'created_at',
+            'organization_name', 'organization_id', 
+            'user_email', 'user_username', 'current_plan'
+        ]
+        read_only_fields = ['id', 'created_at', 'last_seen', 'ip_address', 
+                           'box_type', 'storage_gb', 'category', 'license']
+
+    def get_plan_defaults(self, user):
+        """Get default values based on user's billing plan"""
+        plan = user.billing.current_plan if user.billing else 'free'
+        
+        defaults = {
+            'free': {
+                'box_type': 't2_micro',
+                'storage_gb': 50.0,
+                'category': 'general',
+                'license': 'community'
+            },
+            'starter': {
+                'box_type': 't2_small',
+                'storage_gb': 100.0,
+                'category': 'general',
+                'license': 'standard'
+            },
+            'basic': {
+                'box_type': 't2_medium',
+                'storage_gb': 200.0,
+                'category': 'business',
+                'license': 'standard'
+            },
+            'pro': {
+                'box_type': 't3_medium',
+                'storage_gb': 500.0,
+                'category': 'business',
+                'license': 'professional'
+            },
+            'enterprise': {
+                'box_type': 't3_large',
+                'storage_gb': 1000.0,
+                'category': 'enterprise',
+                'license': 'enterprise'
+            }
+        }
+        return defaults.get(plan, defaults['free'])
+
+    def create(self, validated_data):
+        request = self.context.get('request')
+        if request and hasattr(request, 'user'):
+            validated_data['user'] = request.user
+            validated_data['organization'] = request.user.organization
+            
+            # Apply plan-based defaults
+            plan_defaults = self.get_plan_defaults(request.user)
+            for key, value in plan_defaults.items():
+                validated_data.setdefault(key, value)
+            
+        return super().create(validated_data)

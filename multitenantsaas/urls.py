@@ -30,11 +30,9 @@ from apps.products.views import ProductViewSet, CartViewSet, OrderViewSet
 from apps.infrastructure.views import (
     WorkspaceViewSet,
     CloudOperationViewSet,
-    S3ProvisionView,
     EC2ProvisionView,
-    VPCProvisionView,
     ResourceConnectionView,
-    DeploymentStatusView
+    ProvisionS3BucketView
 )
 
 schema_view = get_schema_view(
@@ -101,13 +99,8 @@ urlpatterns = [
         path('store/', include(products_urls)),
         path('payments/', include(payment_urls)),
         path('finances/', include(finances_urls)),
-        path('infrastructure/', include([
-            path('provision/s3', S3ProvisionView.as_view(), name='s3-provision'),
-            path('provision/ec2', EC2ProvisionView.as_view(), name='ec2-provision'),
-            path('provision/vpc', VPCProvisionView.as_view(), name='vpc-provision'),
-            path('deployments/<str:deployment_id>/status', DeploymentStatusView.as_view(), name='deployment-status'),
-            path('connections', ResourceConnectionView.as_view(), name='resource-connection'),
-        ])),
+        path('infrastructure/', include(infrastructure_urls)),
+        
     ])),
 ]
 

@@ -13,8 +13,10 @@ from django.views.generic import TemplateView
 from google.oauth2 import id_token
 from google.auth.transport import requests as google_requests
 from django.db import transaction
+from rest_framework.decorators import action
 
-from .serializer import UserSerializer, UserRegistrationSerializer, MyTokenObtainPairSerializer
+from .serializer import UserSerializer, UserRegistrationSerializer, MyTokenObtainPairSerializer, InstaNodeBoxSerializer
+from .models import InstaNodeBox
 User = get_user_model()
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -324,3 +326,41 @@ class BillingListView(APIView):
                 })
         
         return Response(data)
+
+class InstaNodeBoxViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for managing InstaNodeBoxes.
+    
+    Provides CRUD operations:
+    - List nodes (GET /api/v1/nodes/)
+    - Create node (POST /api/v1/nodes/)
+    - Retrieve node (GET /api/v1/nodes/{id}/)
+    - Update node (PUT/PATCH /api/v1/nodes/{id}/)
+    - Delete node (DELETE /api/v1/nodes/{id}/)
+    """
+    serializer_class = InstaNodeBoxSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        """Filter nodes to show only those belonging to the user's organization"""
+        return InstaNodeBox.objects.filter(organization=self.request.user.organization)
+
+    def perform_create(self, serializer):
+        """Create a new node for the authenticated user"""
+        # Check if user has an active billing plan
+        if not self.request.user.billing:
+            raise permissions.PermissionDenied("No active billing plan found")
+            
+        # Create the node
+        serializer.save(
+            user=self.request.user,
+            organization=self.request.user.organization
+        )
+
+    @action(detail=True, methods=['post'])
+    def set_default(self, request, pk=None):
+        """Set this node as the default for the organization"""
+        node = self.get_object()
+        node.is_default_node = True
+        node.save()
+        return Response({'status': 'node set as default'})

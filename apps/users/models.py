@@ -278,7 +278,7 @@ class InstaNodeBox(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="instanodeboxes")
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="instanodeboxes")
 
-    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    ip_address = models.CharField(max_length=255, unique=True, null=True, blank=True)
     ssh_key = models.TextField(null=True, blank=True)  # Store securely/encrypted
     root_username = models.CharField(max_length=100, null=True, blank=True)
     root_password = models.CharField(max_length=255, null=True, blank=True)  # Secure this field
@@ -317,6 +317,17 @@ class InstaNodeBox(models.Model):
                 hostname = f"{base_hostname}-{counter}"
                 counter += 1
             self.hostname = hostname
+
+        # Generate unique subdomain for ip_address if not set
+        if not self.ip_address:
+            import uuid
+            base_subdomain = self.hostname.lower().replace(' ', '-') if self.hostname else str(uuid.uuid4())[:8]
+            subdomain = f"{base_subdomain}.prodxcloud.io"
+            counter = 1
+            while InstaNodeBox.objects.filter(ip_address=subdomain).exists():
+                subdomain = f"{base_subdomain}-{counter}.prodxcloud.io"
+                counter += 1
+            self.ip_address = subdomain
         
         # If this is being set as default, unset other defaults for this organization
         if self.is_default_node:
