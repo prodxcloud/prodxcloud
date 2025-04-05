@@ -30,8 +30,6 @@ from apps.products.views import ProductViewSet, CartViewSet, OrderViewSet
 from apps.infrastructure.views import (
     WorkspaceViewSet,
     CloudOperationViewSet,
-    EC2ProvisionView,
-    ResourceConnectionView,
     ProvisionS3BucketView
 )
 
