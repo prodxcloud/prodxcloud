@@ -1,2 +1,0 @@
-[webservers]
-20.28.8.41 ansible_ssh_port=22  ansible_user=ubuntu

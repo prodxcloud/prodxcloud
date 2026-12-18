@@ -1,1 +1,1 @@
-web: gunicorn multitenantsaas.wsgi --log-file=-
+web: gunicorn internalpanel.wsgi --log-file=-

@@ -13,14 +13,19 @@
 .idea/workspace.xml
 .DS_Store
 __pycache__/
-bin
+
 venv/
 ./venv
+venv-win/
 winndows-v
 # javascript
 package-lock.json
-# staticfiles/*
+# Collected static assets are generated during deployment.
+staticfiles/*
 !staticfiles/.gitkeep
+
+# Exported database fixtures may contain tenant, user, or API-key data; keep them local.
+apps/fixtures/data/
 .vscode/symbols.json
 *.py[cod]
 # tests and coverage
@@ -30,10 +35,11 @@ package-lock.json
 *.sqlite3
 *.log
 
-data
+
 celerybeat-schedule.bak
 celerybeat-schedule.dat
 celerybeat-schedule.dir
+celerybeat-schedule
 celery.log
 
 # Local .terraform directories
@@ -83,24 +89,22 @@ id_rsa.pub
 ./env.dev
 ./env.prod
 
-config/
-services/
-generated_iac_codes/
-
-push.ps1
-push.sh
-
 # Exclude all .env files
 .env*
 
-# Docker and entrypoint files
-docker-compose.yaml
-docker-compose.yml
-entrypoint.sh
-Dockerfile
-Makefile
-Makefile.in
-database.ini
-
 Doc.md
 ./Doc.md
+
+# Database exports and backups
+database_exports/
+backup_*.sql
+*_backup_*.sql
+
+# Vault + Consul deployment (moved here from vxnode/bin/vxcloud_vault on 2026-09-10).
+# Raft data copies, snapshot backups and logs must never be committed.
+deployment/vxcloud_vault/vault-consul/
+deployment/vxcloud_vault/vault-consul.backup.*/
+deployment/vxcloud_vault/backup.log
+deployment/vxcloud_vault/backup-cron.log
+deployment/vxcloud_vault/__pycache__/
+deployment/vxcloud_vault/.claude/

@@ -4,8 +4,8 @@ endif
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-DOCKER_USERNAME ?= joelwembo
-APPLICATION_NAME ?= prodxcloud-django-web
+DOCKER_USERNAME ?= joruser
+APPLICATION_NAME ?= backend
 GIT_HASH ?= $(shell git log --format="%h" -n 1)
 
 

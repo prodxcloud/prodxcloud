@@ -1,15 +1,15 @@
 version: "3.9"
 services:
   web:
-    image: joelwembo/prodxcloud-django-web:latest
-    container_name: prodxcloud-django-web
+    image: backend:latest
+    container_name: backend
     env_file: .env
     restart: always
     build:
       context: .
       dockerfile: Dockerfile
     environment:
-      - DJANGO_SETTINGS_MODULE=multitenantsaas.settings
+      - DJANGO_SETTINGS_MODULE=internalpanel.settings
       - DJANGO_LOG_LEVEL=DEBUG
       - ENV=local
     command:
@@ -18,11 +18,13 @@ services:
       - |
         python manage.py makemigrations
         python manage.py migrate
+        # Ensure subscription plans exist (used by /api/v1/subscriptions/initiate-checkout/)
+        python manage.py load_default_subscription_plans
         python manage.py collectstatic --noinput
-        # python manage.py runserver 0.0.0.0:8585   
-        gunicorn --bind 0.0.0.0:8585 multitenantsaas.wsgi:application
+        # python manage.py runserver 0.0.0.0:8742   
+        gunicorn --bind 0.0.0.0:8742 internalpanel.wsgi:application
     ports:
-      - "8585:8585"
+      - "8742:8742"
     networks:
       - web_network
     volumes:

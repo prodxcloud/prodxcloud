@@ -1,68 +1,74 @@
-# License: MIT
-# Author: Joel Wembo
-# Company: prodxcloud LLC
-# Copyright (c) 2024 prodxcloud LLC. All rights reserved.
-
-
 # Django Dockerfile to build the Docker image for the production environment
 # Use the official Python image from the Docker Hub
-FROM python:3.10-slim
+FROM python:3.10-slim AS builder
 
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
-ENV DJANGO_SETTINGS_MODULE=multitenantsaas.settings
+ENV DJANGO_SETTINGS_MODULE=internalpanel.settings
 
 # Install system dependencies
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc \
+    apt-get install -y --no-install-recommends \
+    gcc \
     build-essential \
     python3-psycopg2 \
     curl && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
 
-# Set the working directory in the container
+# Set the working directory
 WORKDIR /djangoapp
 
 # Copy only requirements file to leverage Docker cache
-COPY requirements.txt /djangoapp/
+COPY requirements.txt .
 
 # Install Python dependencies
 RUN pip install --upgrade pip setuptools && \
     pip install --no-cache-dir -r requirements.txt
 
-# Copy the application code and static files into the container
-COPY . /djangoapp/
-COPY .env /djangoapp/
+# Production stage
+FROM python:3.10-slim
+
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+ENV DJANGO_SETTINGS_MODULE=internalpanel.settings
+
+# Install runtime dependencies
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    python3-psycopg2 \
+    curl && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /djangoapp
+
+# Copy Python packages from builder
+COPY --from=builder /usr/local/lib/python3.10/site-packages/ /usr/local/lib/python3.10/site-packages/
+COPY --from=builder /usr/local/bin/ /usr/local/bin/
+
+# Copy application code
+COPY . .
 COPY staticfiles /djangoapp/staticfiles/
 
-# Collect static files
-RUN python manage.py collectstatic --noinput
+# Create non-root user
+RUN useradd -m appuser && \
+    chown -R appuser:appuser /djangoapp
 
-# Run database migrations only if the database is available and ready
-# RUN python manage.py makemigrations users && \
-#     python manage.py migrate users
+# Switch to non-root user
+USER appuser
 
-RUN python manage.py makemigrations && \
-    python manage.py migrate    
+# Add healthcheck
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD curl -f http://localhost:8742/health/ || exit 1
 
-# Change ownership of the application directory
-RUN chown -R root:root /djangoapp
-
-# Expose necessary ports
-EXPOSE 8585
-EXPOSE 443
-EXPOSE 80
-EXPOSE 80/tcp
-EXPOSE 8585/
+# Expose port
+EXPOSE 8742
 EXPOSE 8000
+EXPOSE 80
 
 # Run the application with Gunicorn
-CMD ["gunicorn", "--bind", "0.0.0.0:8585", "--workers", "4", "--threads", "4", "multitenantsaas.wsgi:application"]
+CMD ["gunicorn", "--bind", "0.0.0.0:8742", "--workers", "4", "--threads", "4", "--timeout", "120", "internalpanel.wsgi:application"]
 
-
-
-# Copyright (c) 2024 ProdxCloud. All rights reserved.
-# This software is proprietary and confidential.
-# Unauthorized copying of this file, via any medium is strictly prohibited.

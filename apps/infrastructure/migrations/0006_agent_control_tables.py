@@ -1,0 +1,225 @@
+# Generated manually - Agent Control (Azure AI Foundry-style) tables to match infrastructure_tables.sql
+# Tables may already exist (e.g. from infrastructure_tables.sql or agent_control). We only update
+# Django's migration state so Django knows about them; no CREATE TABLE is run.
+
+from django.db import migrations, models
+
+
+class Migration(migrations.Migration):
+
+    dependencies = [
+        ('infrastructure', '0005_rename_agentdef_tenant_idx_agent_defin_tenant__0be7eb_idx_and_more'),
+    ]
+
+    operations = [
+        migrations.SeparateDatabaseAndState(
+            state_operations=[
+        migrations.CreateModel(
+            name='Tenant',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('name', models.CharField(max_length=255)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True, null=True)),
+                ('is_active', models.BooleanField(default=True)),
+                ('tpm_limit', models.IntegerField(blank=True, default=1000000, null=True)),
+                ('rpm_limit', models.IntegerField(blank=True, default=100, null=True)),
+            ],
+            options={
+                'db_table': 'tenants',
+                'ordering': ['name'],
+            },
+        ),
+        migrations.CreateModel(
+            name='AgentControlModel',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('tenant_id', models.CharField(db_index=True, max_length=255)),
+                ('alias', models.CharField(db_index=True, max_length=255)),
+                ('model_path', models.CharField(max_length=255)),
+                ('state', models.CharField(db_index=True, default='draft', max_length=50)),
+                ('source', models.CharField(db_index=True, default='custom', max_length=50)),
+                ('model_type', models.CharField(db_index=True, default='chat', max_length=50)),
+                ('version', models.CharField(max_length=255)),
+                ('description', models.TextField(blank=True, null=True)),
+                ('provider', models.CharField(blank=True, max_length=255, null=True)),
+                ('created_by', models.CharField(blank=True, max_length=255, null=True)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True, null=True)),
+                ('deleted_at', models.DateTimeField(blank=True, null=True)),
+                ('is_deleted', models.BooleanField(db_index=True, default=False)),
+            ],
+            options={
+                'db_table': 'models',
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='ModelMetadata',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('model_id', models.CharField(max_length=255, unique=True)),
+                ('ui_config_version', models.CharField(default='1.0.0', max_length=255)),
+                ('ui_config', models.JSONField(default=dict)),
+                ('supports_streaming', models.BooleanField(default=False)),
+                ('supports_function_calling', models.BooleanField(default=False)),
+                ('max_tokens', models.IntegerField(default=2048)),
+                ('temperature_range', models.JSONField(default=dict)),
+                ('prompt_fields', models.JSONField(default=list)),
+                ('avg_latency_ms', models.FloatField(blank=True, null=True)),
+                ('avg_tokens_per_second', models.FloatField(blank=True, null=True)),
+                ('accuracy_score', models.FloatField(blank=True, null=True)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True, null=True)),
+            ],
+            options={
+                'db_table': 'model_metadata',
+                'ordering': ['model_id'],
+            },
+        ),
+        migrations.CreateModel(
+            name='ModelDeployment',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('tenant_id', models.CharField(db_index=True, max_length=255)),
+                ('model_id', models.CharField(db_index=True, max_length=255)),
+                ('name', models.CharField(max_length=255)),
+                ('endpoint_url', models.CharField(max_length=255)),
+                ('region', models.CharField(db_index=True, max_length=255)),
+                ('status', models.CharField(db_index=True, default='pending', max_length=50)),
+                ('tokens_used', models.IntegerField(default=0)),
+                ('requests_per_minute', models.FloatField(default=0)),
+                ('cost_usd', models.FloatField(default=0)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True, null=True)),
+                ('last_deployed_at', models.DateTimeField(blank=True, null=True)),
+                ('is_custom', models.BooleanField(default=False)),
+                ('sku', models.CharField(blank=True, max_length=255, null=True)),
+                ('config', models.JSONField(default=dict)),
+            ],
+            options={
+                'db_table': 'model_deployments',
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='Eval',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('request_id', models.CharField(db_index=True, max_length=255)),
+                ('model_id', models.CharField(db_index=True, max_length=255)),
+                ('tenant_id', models.CharField(db_index=True, max_length=255)),
+                ('feedback_type', models.CharField(max_length=50)),
+                ('feedback_value', models.IntegerField(blank=True, null=True)),
+                ('feedback_text', models.TextField(blank=True, null=True)),
+                ('query', models.TextField(blank=True, null=True)),
+                ('response', models.TextField(blank=True, null=True)),
+                ('prompt', models.TextField(blank=True, null=True)),
+                ('eval_metadata', models.JSONField(default=dict)),
+                ('response_time_ms', models.FloatField(blank=True, null=True)),
+                ('token_count', models.IntegerField(blank=True, null=True)),
+                ('reasoning_steps', models.IntegerField(blank=True, null=True)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+            ],
+            options={
+                'db_table': 'evals',
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='RequestLog',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('request_id', models.CharField(db_index=True, max_length=255, unique=True)),
+                ('tenant_id', models.CharField(db_index=True, max_length=255)),
+                ('model_id', models.CharField(blank=True, db_index=True, max_length=255, null=True)),
+                ('deployment_id', models.CharField(blank=True, max_length=255, null=True)),
+                ('endpoint', models.CharField(max_length=255)),
+                ('method', models.CharField(max_length=255)),
+                ('query', models.TextField(blank=True, null=True)),
+                ('prompt', models.TextField(blank=True, null=True)),
+                ('response', models.TextField(blank=True, null=True)),
+                ('tokens_used', models.IntegerField(default=0)),
+                ('tokens_input', models.IntegerField(default=0)),
+                ('tokens_output', models.IntegerField(default=0)),
+                ('latency_ms', models.FloatField(blank=True, null=True)),
+                ('status_code', models.IntegerField(blank=True, null=True)),
+                ('log_metadata', models.JSONField(default=dict)),
+                ('created_at', models.DateTimeField(auto_now_add=True, db_index=True)),
+            ],
+            options={
+                'db_table': 'request_logs',
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='BenchmarkResult',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('model_id', models.CharField(db_index=True, max_length=255)),
+                ('generation_quality_score', models.FloatField(blank=True, null=True)),
+                ('cost_index', models.FloatField(blank=True, null=True)),
+                ('latency_ms', models.FloatField(blank=True, null=True)),
+                ('throughput_tps', models.FloatField(blank=True, null=True)),
+                ('benchmark_name', models.CharField(blank=True, max_length=255, null=True)),
+                ('benchmark_version', models.CharField(blank=True, max_length=255, null=True)),
+                ('metrics', models.JSONField(default=dict)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+            ],
+            options={
+                'db_table': 'benchmark_results',
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='FineTuningJob',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('tenant_id', models.CharField(db_index=True, max_length=255)),
+                ('name', models.CharField(max_length=255)),
+                ('base_model', models.CharField(max_length=255)),
+                ('status', models.CharField(db_index=True, default='queued', max_length=50)),
+                ('training_file', models.CharField(blank=True, max_length=255, null=True)),
+                ('validation_file', models.CharField(blank=True, max_length=255, null=True)),
+                ('result_model', models.CharField(blank=True, max_length=255, null=True)),
+                ('trained_tokens', models.IntegerField(default=0)),
+                ('epochs', models.IntegerField(default=1)),
+                ('batch_size', models.IntegerField(default=8)),
+                ('learning_rate', models.FloatField(blank=True, null=True)),
+                ('progress', models.FloatField(default=0)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True, null=True)),
+                ('started_at', models.DateTimeField(blank=True, null=True)),
+                ('finished_at', models.DateTimeField(blank=True, null=True)),
+                ('error_message', models.TextField(blank=True, null=True)),
+            ],
+            options={
+                'db_table': 'fine_tuning_jobs',
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='EvalRun',
+            fields=[
+                ('id', models.CharField(max_length=255, primary_key=True, serialize=False)),
+                ('tenant_id', models.CharField(db_index=True, max_length=255)),
+                ('name', models.CharField(blank=True, max_length=255, null=True)),
+                ('model_id', models.CharField(db_index=True, max_length=255)),
+                ('evaluator_name', models.CharField(blank=True, max_length=255, null=True)),
+                ('status', models.CharField(db_index=True, default='pending', max_length=50)),
+                ('metrics', models.JSONField(default=dict)),
+                ('total_prompts', models.IntegerField(default=0)),
+                ('completed_prompts', models.IntegerField(default=0)),
+                ('error_count', models.IntegerField(default=0)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('completed_at', models.DateTimeField(blank=True, null=True)),
+            ],
+            options={
+                'db_table': 'eval_runs',
+                'ordering': ['-created_at'],
+            },
+        ),
+            ],
+            database_operations=[],  # Tables already exist; do not run CREATE TABLE
+        ),
+    ]

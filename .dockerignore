@@ -66,8 +66,6 @@ svnroot/
 # .env.dev
 # .env.local    
 
-config/
-services/
 generated_iac_codes/
 
 push.ps1
